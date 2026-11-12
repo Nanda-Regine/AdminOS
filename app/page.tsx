@@ -1523,7 +1523,17 @@ export default function HomePage() {
                   <span style={{ fontWeight: 700 }}>AdminOS</span>
                 </div>
                 <p style={{ fontSize: 12, color: 'var(--dimmest)', lineHeight: 1.6 }}>
-                  AI-powered business OS for South African SMEs. Built by Mirembe Muse (Pty) Ltd.
+                  AI-powered business OS for South African SMEs. Built by{' '}
+                  <a
+                    href="https://mirembemuse.co.za/?utm_source=adminos&utm_medium=referral&utm_campaign=built-by"
+                    target="_blank"
+                    rel="noopener"
+                    aria-label="Built by Mirembe Muse (Pty) Ltd, opens mirembemuse.co.za in a new tab"
+                    style={{ color: 'inherit', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
+                    className="hover:text-white transition-colors"
+                  >
+                    Mirembe Muse (Pty) Ltd
+                  </a>.
                 </p>
               </div>
 
