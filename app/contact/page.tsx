@@ -14,9 +14,7 @@ export default function ContactPage() {
       <header className="border-b border-white/5">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2" aria-label="AdminOS home">
-            <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center font-bold text-xs" aria-hidden="true">
-              A
-            </div>
+            <img src="/icons/icon.svg" alt="" width={28} height={28} />
             <span className="font-bold">AdminOS</span>
           </Link>
           <Link href="/" className="text-sm text-gray-500 hover:text-white transition-colors">

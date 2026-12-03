@@ -11,7 +11,7 @@ import { errorMessage } from '@/lib/api'
 
 export const C = {
   bg: '#0A0F2C',
-  brand: '#6366F1',
+  brand: '#FF5A4E',
   muted: '#94A3B8',
   dim: '#64748B',
   danger: '#F87171',

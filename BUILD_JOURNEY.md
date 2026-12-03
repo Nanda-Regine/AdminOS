@@ -4,6 +4,12 @@ The story of building AdminOS from scratch to production-ready B2B SaaS, phase b
 
 ---
 
+## Meet Nia + launch push (Dec 3 2026)
+
+Live app healthy again (Redis, Inngest keys), Resend domain verified, new mascot logo **Nia** applied on `launch/nia-brand`. Next: branded emails, store readiness, Hub. Start from `BUILD_JOURNEY_ADMINOS.md` → "HANDOVER".
+
+---
+
 ## AdminOS Hub decided (Dec 3 2026)
 
 Own chat hub for staff and clients replaces waiting on WhatsApp (WhatsApp parked, code kept). Order: data model + access rules → staff chat → client secure-link chat → dashboard cards → AI + widget. Not started. Full plan: `BUILD_JOURNEY_ADMINOS.md` → "AdminOS Hub".

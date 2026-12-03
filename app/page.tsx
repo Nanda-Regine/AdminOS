@@ -540,7 +540,7 @@ export default function HomePage() {
           <nav className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13, letterSpacing: '-.5px', color: '#fff' }}>AO</div>
+              <img src="/icons/icon.svg" alt="" width={34} height={34} />
               <span style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.5px' }}>AdminOS</span>
             </div>
 
@@ -1519,7 +1519,7 @@ export default function HomePage() {
 
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                  <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 11 }}>AO</div>
+                  <img src="/icons/icon.svg" alt="" width={28} height={28} />
                   <span style={{ fontWeight: 700 }}>AdminOS</span>
                 </div>
                 <p style={{ fontSize: 12, color: 'var(--dimmest)', lineHeight: 1.6 }}>

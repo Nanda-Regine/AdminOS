@@ -14,9 +14,9 @@ module.exports = {
           700: '#1E293B',
         },
         brand: {
-          DEFAULT: '#6366F1',
-          dark: '#4F46E5',
-          light: '#818CF8',
+          DEFAULT: '#D6362B',
+          dark: '#B32B22',
+          light: '#FF8A80',
         },
       },
       fontFamily: {

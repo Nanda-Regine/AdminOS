@@ -25,7 +25,7 @@ export default function Image() {
           style={{
             width: '80px',
             height: '80px',
-            background: '#059669',
+            background: '#FF5A4E',
             borderRadius: '18px',
             display: 'flex',
             alignItems: 'center',

@@ -42,12 +42,7 @@ export default function MobileNav() {
       {/* Header row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 40 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{
-            width: 34, height: 34, borderRadius: 10, background: '#F97316',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontWeight: 900, fontSize: 13, letterSpacing: '-.5px', color: '#fff',
-            flexShrink: 0,
-          }}>AO</div>
+          <img src="/icons/icon.svg" alt="" width={34} height={34} />
           <span style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.5px', color: '#fff' }}>AdminOS</span>
         </div>
         <button

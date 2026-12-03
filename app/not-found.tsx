@@ -40,7 +40,7 @@ export default function NotFound() {
 
       {/* Logo */}
       <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 48, textDecoration: 'none' }}>
-        <div style={{ width: 36, height: 36, borderRadius: 10, background: '#F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 14, color: '#fff' }}>AO</div>
+        <img src="/icons/icon.svg" alt="" width={36} height={36} />
         <span style={{ fontWeight: 800, fontSize: 20, letterSpacing: '-.5px', color: '#fff' }}>AdminOS</span>
       </Link>
 

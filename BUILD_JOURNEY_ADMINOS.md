@@ -3855,3 +3855,33 @@ Rule: make finishing work feel good, without turning a business tool into a game
 - **Keys uploaded 2026-12-03:** 20 secrets from `.env.local` to GitHub Actions (Upstash, Supabase, Anthropic tested OK first; Resend accepted). `CRON_SECRET` empty locally, left as is. Not live until `cf-build` runs.
 - **Resend:** domain added, status failed. Needs TXT `resend._domainkey`, MX `send` (feedback-smtp.sa-east-1.amazonses.com, 10), TXT `send` SPF. Do NOT add Resend's root receiving MX: it would take mail away from Cloudflare Email Routing. Set `RESEND_FROM_EMAIL` after verification.
 - **2026-12-03 14:57 UTC — live health 200 ok** (database, redis ok; inngest + AI configured) after `cf-build` run 47131998067. Resend DNS records added (DKIM, `send` MX + SPF), `RESEND_FROM_EMAIL` set. Still to confirm: Inngest app sync + job runs, Resend domain verified, a real email delivered.
+
+---
+
+## HANDOVER — start the next chat here (2026-12-03)
+
+### Done this session
+- **Live health restored:** `/api/health` 200 ok (database, redis ok; AI + Inngest configured). Keys uploaded to GitHub secrets, `cf-build` redeployed. Hosting is Cloudflare only.
+- **Email:** Resend DNS added in Cloudflare, domain verified (owner), `RESEND_FROM_EMAIL` set. No real email delivery tested yet.
+- **Brand:** mascot logo chosen and named **Nia**. Coral `#FF5A4E`, plum `#2A1633`, cream `#FFF7EF`, gold `#FFE27A`. Surfaces with white text use `#D6362B`. Face for the app icon; faceless for favicon and formal documents; white silhouette for notifications. Source: `scripts/nia-brand.mjs`; mood sheets in `docs/brand/` (celebrate, relaxed, plain).
+- **Plans recorded above:** AdminOS Hub, fun UX, launch readiness.
+
+### Branches (all unmerged; merging to `main` deploys to production)
+- `launch/store-readiness`: app crash screen, first store graphic, journal.
+- `launch/nia-brand`: built on store-readiness; Nia icons (web, app, store), feature graphic, app brand colour, web logo marks, this handover.
+- `launch/privacy-policy`: privacy + terms draft. Its header lines and nia-brand's touch the same two files.
+- CI results on these branches NOT yet checked. Nothing here is live.
+
+### Next, in order
+1. Check CI on the branches; owner reviews Nia; merge store-readiness / nia-brand.
+2. Branded email system: one shared layout with Nia, account emails, business emails (client's name, "Sent with AdminOS"), unsubscribe on marketing, preview page. Pointing Supabase auth email at Resend needs owner approval.
+3. Send a real test email; confirm Inngest app is synced and runs succeed.
+4. Nia in the app: invoice-paid celebration, "All caught up", swipeable decision cards.
+5. Rest of the web palette (emerald / orange still in many screens), OG image art.
+6. Privacy policy: registered address, Information Regulator registration, provider terms/regions, Sentry consent choice; check the National Credit Act claim in the terms.
+7. Play: reviewer logins (owner approved), Firebase project for `za.co.adminos`, screenshots, crash reporting, real-device test.
+8. AdminOS Hub phase 1 (data model + access rules).
+- Before store submission: trademark + store-icon search for Nia; show it to a few business owners.
+
+### Laptop notes
+Some files in the repo's `node_modules` fail to read (OneDrive); install `sharp` in a temp folder to run `scripts/nia-brand.mjs`. No local builds or type-checks; CI does them.

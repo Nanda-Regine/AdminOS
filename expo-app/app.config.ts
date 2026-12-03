@@ -55,7 +55,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       monochromeImage: './assets/adaptive-icon-monochrome.png',
-      backgroundColor: '#6366F1',
+      backgroundColor: '#FF5A4E',
     },
     ...(store === 'play' && process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
     permissions: [
@@ -104,7 +104,7 @@ const config: ExpoConfig = {
     ['expo-local-authentication', { faceIDPermission: 'AdminOS can use Face ID to unlock the app.' }],
     ['expo-notifications', {
       icon: './assets/notification-icon.png',
-      color: '#6366F1',
+      color: '#FF5A4E',
       defaultChannel: 'default',
     }],
     ['expo-build-properties', {

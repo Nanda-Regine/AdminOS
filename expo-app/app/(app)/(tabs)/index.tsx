@@ -63,7 +63,7 @@ export default function HomeScreen() {
   const d = me.decisions
   const manager = isManager(me)
   const decisions: ReactNode[] = []
-  if (d.leaveToApprove) decisions.push(<Decision key="leave" icon="sunny" tone="#818CF8" title={`${d.leaveToApprove} leave request${d.leaveToApprove === 1 ? '' : 's'}`} detail="Waiting for your approval" onPress={() => router.push('/approvals')} />)
+  if (d.leaveToApprove) decisions.push(<Decision key="leave" icon="sunny" tone="#FF8A80" title={`${d.leaveToApprove} leave request${d.leaveToApprove === 1 ? '' : 's'}`} detail="Waiting for your approval" onPress={() => router.push('/approvals')} />)
   if (d.expensesToApprove) decisions.push(<Decision key="exp" icon="receipt" tone="#FBBF24" title={`${d.expensesToApprove} expense claim${d.expensesToApprove === 1 ? '' : 's'}`} detail="Waiting for your approval" onPress={() => router.push('/approvals')} />)
   if (d.money && d.money.overdueCount > 0) decisions.push(<Decision key="money" icon="alert-circle" tone="#F87171" title={`${zar(d.money.overdue)} overdue`} detail={`${d.money.overdueCount} invoice${d.money.overdueCount === 1 ? '' : 's'} past due`} onPress={() => router.push('/invoices')} />)
   if (d.escalatedConversations) decisions.push(<Decision key="inbox" icon="chatbubbles" tone="#34D399" title={`${d.escalatedConversations} customer${d.escalatedConversations === 1 ? '' : 's'} need you`} detail="Conversations the AI handed over" onPress={() => router.push('/inbox')} />)

@@ -46,7 +46,7 @@ export function usePushRegistration() {
           await Notifications.setNotificationChannelAsync('default', {
             name: 'AdminOS',
             importance: Notifications.AndroidImportance.HIGH,
-            lightColor: '#6366F1',
+            lightColor: '#FF5A4E',
           })
         }
         const current = await Notifications.getPermissionsAsync()
