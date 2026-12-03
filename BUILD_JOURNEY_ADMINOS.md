@@ -3908,3 +3908,27 @@ Built on `launch/nia-brand`. CI on `launch/store-readiness`, `launch/privacy-pol
 - Password reset: `/forgot-password` + `/reset-password`, sent through Resend (no Supabase mailer change); token is spent on submit, not on opening the link. Web login link; mobile alert opens the web page.
 - Real test email to the owner: delivered. `support@adminos.co.za` had no routing rule; added in Cloudflare (same destination as hello@), delivery confirmed.
 - Not tested end to end: reset flow and unsubscribe on a deployed build.
+
+---
+
+## HANDOVER — start the next chat here (2026-12-03, late; replaces the earlier handover)
+
+### State
+- **`main` = `3004a60`:** Nia branding, store readiness and Hub staff chat. The Hub session reports the migration applied and verified, and the deploy confirmed indirectly (live icon matches, `/api/health` ok). Signed-in chat has never been tried. The Hub section's "NOT live" wording on `main` is out of date.
+- **`launch/email-system` (this branch): pushed, NOT merged, NOT live.** Email system, Inngest unblock, onboarding + trial triggers, password reset (sections above, which supersede that section's "Open" line). Work copy: `C:\Users\nanda\adminos-email` (git worktree).
+- **`launch/privacy-policy`:** unmerged, awaiting owner approval.
+- **Live now:** test email to the owner delivered; `support@adminos.co.za` forwarding added and delivering. `/api/inngest` returned 401 on live this evening, so background jobs do not run until this branch ships.
+
+### Not verified
+- **CI on `launch/email-system`:** never seen (GitHub timeouts; background waits stopped for low laptop memory).
+- No type-check of this branch. Last local run: 11/11 email tests, quality ratchet clean; full suite last ran before the gap fixes, 221/223 (2 files could not load `zod`: the worktree has no `node_modules`). A one-line sample-text fix followed (`371dd40`).
+- Password reset, unsubscribe, email preview page and the new triggers on a deployed build; mobile alert change on a device.
+
+### Next, in order
+1. See CI green on `launch/email-system`.
+2. Bring `main` into the branch (expect conflicts in `BUILD_JOURNEY_ADMINOS.md`: keep both sides; check `middleware.ts`). CI again.
+3. **Before merging, get the owner's explicit OK: merge switches on every background job against real data** (debt recovery, reminders, sequences, AI briefs with cost, account-deletion purge). First list accounts pending deletion and overdue invoices.
+4. Merge, confirm the deploy, sync `https://www.adminos.co.za/api/inngest` in Inngest, watch the first runs.
+5. Live walk: password reset, unsubscribe, a new signup's welcome emails, two-login staff chat (web + new mobile build).
+6. Owner approval: Supabase Auth templates + Resend SMTP (`supabase/templates/README.md`). Without it signup/invite mail stays on Supabase's mailer.
+7. Then: Nia in-app moments, rest of the web palette, privacy policy (add staff chat), Play items, Hub phase 3.
