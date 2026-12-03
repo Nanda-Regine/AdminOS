@@ -146,8 +146,8 @@ export default function TermsPage() {
             <p className="text-sm">
               Our collection and use of personal information is governed by our{' '}
               <Link href="/privacy" className="text-emerald-400 hover:underline">Privacy Policy</Link>,
-              which forms part of these Terms. As a Customer, you are an &quot;operator&quot; under POPIA
-              processing the personal information of your clients and staff through our platform.
+              which forms part of these Terms. As a Customer, you are the &quot;responsible party&quot; under POPIA
+              for the personal information of your clients and staff, and we process it for you as your operator.
               You are responsible for having a lawful basis for processing that personal information.
             </p>
           </section>

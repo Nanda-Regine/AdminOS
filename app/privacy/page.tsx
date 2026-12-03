@@ -8,10 +8,11 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://adminos.co.za/privacy' },
 }
 
-const LAST_UPDATED = '21 July 2026'
+const LAST_UPDATED = '3 December 2026'
 const COMPANY = 'Mirembe Muse (Pty) Ltd'
 const EMAIL = 'privacy@mirembemuse.co.za'
 const ADDRESS = 'South Africa'
+const INFORMATION_OFFICER = 'Nandawula Kabali-Kagwa'
 
 export default function PrivacyPage() {
   return (
@@ -58,11 +59,15 @@ export default function PrivacyPage() {
             <h2 id="who-we-are" className="text-2xl font-bold text-white mb-4">1. Who We Are</h2>
             <p>
               <strong className="text-white">{COMPANY}</strong> (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) operates AdminOS,
-              an AI-powered business operating system available at adminos.co.za. We are the responsible
-              party (operator) as defined under POPIA for personal information processed through our platform.
+              an AI-powered business operating system available at adminos.co.za.
             </p>
             <p className="mt-3">
-              <strong className="text-white">Contact our Information Officer:</strong>{' '}
+              For the information a business puts into AdminOS about its own clients, staff and contacts, that
+              business is the responsible party under POPIA and we are its operator. We are the responsible party
+              for our own account, billing and website usage information.
+            </p>
+            <p className="mt-3">
+              <strong className="text-white">Contact our Information Officer, {INFORMATION_OFFICER}:</strong>{' '}
               <a href={`mailto:${EMAIL}`} className="text-emerald-400 hover:underline">{EMAIL}</a>
             </p>
           </section>
@@ -86,10 +91,24 @@ export default function PrivacyPage() {
               <li>Client contact details entered into the CRM</li>
             </ul>
 
-            <h3 className="text-lg font-semibold text-white mb-2 mt-5">2.3 Usage Data</h3>
+            <h3 className="text-lg font-semibold text-white mb-2 mt-5">2.3 Mobile App</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm">
-              <li>Feature usage metrics and session data (via Vercel Analytics)</li>
-              <li>Error logs (anonymised, no PII)</li>
+              <li>Location, only while you use the app and only to record where you clock in, if you allow it</li>
+              <li>Camera photos you take of expense receipts</li>
+              <li>A push notification token for your device, delivered through Expo and, on Google Play devices, Firebase</li>
+            </ul>
+
+            <h3 className="text-lg font-semibold text-white mb-2 mt-5">2.4 Staff Wellness Check-ins</h3>
+            <p className="text-sm">
+              If your employer uses wellness check-ins, we store your scores. This is health-related information.
+              Your employer is the responsible party and needs your consent to collect it. Check-in messages may be
+              processed by our AI providers.
+            </p>
+
+            <h3 className="text-lg font-semibold text-white mb-2 mt-5">2.5 Usage Data</h3>
+            <ul className="list-disc pl-5 space-y-1 text-sm">
+              <li>Feature usage metrics and session data (analytics tools load only if you accept them)</li>
+              <li>Error reports, which can include your IP address and the page you were on</li>
               <li>API call volumes per tenant (for billing and rate limiting)</li>
             </ul>
           </section>
@@ -149,12 +168,37 @@ export default function PrivacyPage() {
                 {
                   name: 'Upstash Redis',
                   purpose: 'Rate limiting and caching',
-                  note: 'Anonymised rate limit identifiers stored temporarily.',
+                  note: 'Rate limit identifiers and cached responses stored temporarily.',
                 },
                 {
-                  name: 'Vercel',
-                  purpose: 'Hosting and analytics',
-                  note: 'Application hosted on Vercel Edge infrastructure. Vercel Analytics captures page-level usage data.',
+                  name: 'Cloudflare',
+                  purpose: 'Hosting, network and security',
+                  note: 'The application runs on Cloudflare, which processes requests including IP addresses.',
+                },
+                {
+                  name: 'Groq and Google (Gemini)',
+                  purpose: 'Additional AI processing',
+                  note: 'Some AI requests, including message text, are processed by these providers.',
+                },
+                {
+                  name: 'Resend',
+                  purpose: 'Transactional email',
+                  note: 'Email addresses and message content are processed to deliver email.',
+                },
+                {
+                  name: 'Cloudinary',
+                  purpose: 'Image storage',
+                  note: 'Images you upload are stored and delivered by Cloudinary.',
+                },
+                {
+                  name: 'PostHog and Google Tag Manager',
+                  purpose: 'Analytics',
+                  note: 'Loaded only if you choose Accept all on the cookie banner.',
+                },
+                {
+                  name: 'Sentry',
+                  purpose: 'Error monitoring',
+                  note: 'Receives error reports, IP address and page address to keep the service stable and secure.',
                 },
               ].map((service) => (
                 <div key={service.name} className="bg-gray-900 border border-white/8 rounded-xl p-4">
@@ -164,6 +208,14 @@ export default function PrivacyPage() {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section aria-labelledby="cross-border">
+            <h2 id="cross-border" className="text-2xl font-bold text-white mb-4">Transfers Outside South Africa</h2>
+            <p className="text-sm">
+              Some of the providers listed above process personal information outside South Africa, including in the
+              United States. You can ask us which providers and countries are involved.
+            </p>
           </section>
 
           <section aria-labelledby="data-security">
@@ -184,10 +236,10 @@ export default function PrivacyPage() {
             <div className="space-y-3 text-sm">
               {[
                 { type: 'Active account data', period: 'Retained while your subscription is active' },
-                { type: 'WhatsApp conversation history', period: '90 days by default (configurable per tenant)' },
+                { type: 'WhatsApp conversation history', period: 'Retained while the account is active, unless deletion is requested' },
                 { type: 'Invoice and financial records', period: '5 years (as required by South African tax law)' },
                 { type: 'Audit logs', period: '2 years minimum' },
-                { type: 'Deleted account data', period: 'Purged within 30 days of cancellation request' },
+                { type: 'Deleted account data', period: 'Login and profile removed after 30 days. Business records the law requires are kept' },
               ].map((item) => (
                 <div key={item.type} className="flex justify-between bg-gray-900 border border-white/5 rounded-lg p-3">
                   <span className="text-gray-300 font-medium">{item.type}</span>
@@ -208,7 +260,7 @@ export default function PrivacyPage() {
                 { right: 'Right to correction', desc: 'Request correction of inaccurate personal information' },
                 { right: 'Right to erasure', desc: 'Request deletion of your personal information (subject to legal retention requirements)' },
                 { right: 'Right to object', desc: 'Object to processing of your personal information in certain circumstances' },
-                { right: 'Right to data portability', desc: 'Export your business data in machine-readable format at any time' },
+                { right: 'Right to data portability', desc: 'Ask us for an export of your business data in machine-readable format' },
                 { right: 'Right to complain', desc: 'Lodge a complaint with the Information Regulator of South Africa' },
               ].map((item) => (
                 <div key={item.right} className="bg-gray-900 border border-white/8 rounded-xl p-4">
@@ -231,10 +283,14 @@ export default function PrivacyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-2 text-sm mt-3">
               <li><strong className="text-white">Authentication cookies:</strong> Supabase session tokens for keeping you logged in. Strictly necessary.</li>
-              <li><strong className="text-white">Analytics cookies:</strong> Vercel Analytics for page-level usage statistics. No personal profiling.</li>
+              <li><strong className="text-white">Analytics cookies:</strong> PostHog and Google Tag Manager, only if you choose Accept all.</li>
               <li><strong className="text-white">Preference cookies:</strong> Storing your UI preferences (language, dashboard layout).</li>
             </ul>
             <p className="text-sm mt-3">You can manage cookies through your browser settings.</p>
+            <p className="text-sm mt-3">
+              To delete your account and data, visit{' '}
+              <Link href="/account/delete" className="text-emerald-400 hover:underline">adminos.co.za/account/delete</Link>.
+            </p>
           </section>
 
           <section aria-labelledby="changes">
@@ -249,7 +305,7 @@ export default function PrivacyPage() {
           <section aria-labelledby="contact-privacy">
             <h2 id="contact-privacy" className="text-2xl font-bold text-white mb-4">10. Contact Us</h2>
             <div className="bg-gray-900 border border-white/8 rounded-xl p-6 text-sm space-y-2">
-              <p><strong className="text-white">Information Officer:</strong> {COMPANY}</p>
+              <p><strong className="text-white">Information Officer:</strong> {INFORMATION_OFFICER}, {COMPANY}</p>
               <p><strong className="text-white">Email:</strong>{' '}
                 <a href={`mailto:${EMAIL}`} className="text-emerald-400 hover:underline">{EMAIL}</a>
               </p>
