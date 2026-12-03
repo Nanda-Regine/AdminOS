@@ -2,7 +2,7 @@ import 'react-native-url-polyfill/auto'
 import '../global.css'
 import { useEffect } from 'react'
 import { Text, View } from 'react-native'
-import { Stack, router, useSegments } from 'expo-router'
+import { Stack, router, useSegments, type ErrorBoundaryProps } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 import * as Updates from 'expo-updates'
@@ -53,6 +53,27 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       <Text className="text-white text-xl font-bold">AdminOS is locked</Text>
       <Text className="text-slate-400 text-center">Unlock with your fingerprint, face or device PIN.</Text>
       <View className="self-stretch mt-2"><Button label="Unlock" icon="finger-print" onPress={onUnlock} /></View>
+    </View>
+  )
+}
+
+/**
+ * Crash screen. Expo Router shows this instead of its developer error page when
+ * a screen throws while rendering. The raw error is never shown to the user.
+ * No safe-area or query providers here: they may be what failed.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => undefined)
+    console.error('[crash]', error)
+  }, [error])
+
+  return (
+    <View className="flex-1 bg-navy-900 items-center justify-center px-8 gap-4">
+      <Ionicons name="alert-circle-outline" size={44} color={C.warn} />
+      <Text accessibilityRole="header" className="text-white text-xl font-bold text-center">Something went wrong</Text>
+      <Text className="text-slate-400 text-center">Sorry about that. Try again, and if it keeps happening, close the app and reopen it.</Text>
+      <View className="self-stretch mt-2"><Button label="Try again" icon="refresh" onPress={() => { void retry() }} /></View>
     </View>
   )
 }
