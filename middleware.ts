@@ -14,6 +14,8 @@ const PUBLIC_PATHS = [
   '/manifest.json',
   '/account/delete',   // Play Store requires a public account-deletion page
   '/app',              // store links, opened from staff invite WhatsApps
+  '/unsubscribe',      // email footer link; the signed token is the credential
+  '/api/unsubscribe',  // same token, also the mail apps' one-click POST
 ]
 
 // Routes reachable without a session. Everything here MUST authenticate itself —

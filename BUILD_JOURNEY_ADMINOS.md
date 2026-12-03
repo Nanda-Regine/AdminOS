@@ -3885,3 +3885,18 @@ Rule: make finishing work feel good, without turning a business tool into a game
 
 ### Laptop notes
 Some files in the repo's `node_modules` fail to read (OneDrive); install `sharp` in a temp folder to run `scripts/nia-brand.mjs`. No local builds or type-checks; CI does them.
+
+---
+
+## Branded email system with Nia (2026-12-03, branch `launch/email-system`, not merged)
+
+Built on `launch/nia-brand`. CI on `launch/store-readiness`, `launch/privacy-policy` and `launch/nia-brand` passed.
+
+- One layout (`lib/email/layout.ts`), all wording in `lib/email/templates.ts`. AdminOS mail shows Nia; business mail shows the business's name, "via AdminOS" sender, reply-to the business, "Sent with AdminOS".
+- Tips and trial reminders carry a signed unsubscribe link + one-click header; the opt-out is re-read at send time. Email Studio proposals count as marketing (POPIA s69): unsubscribe link, refused for opted-out addresses. Opt-outs live in `tenants.settings`; no migration.
+- Public `/unsubscribe` + `/api/unsubscribe` (POST only changes anything).
+- Preview: `/dashboard/email-studio/preview`; picture in `docs/brand/email-preview.png`.
+- Supabase Auth templates written to `supabase/templates/` and **not applied** (owner approval).
+- Fixed on the way: Email Studio sent the "Subject:" line inside the body; the welcome WhatsApp received an HTML-escaped name.
+
+**Open:** merge (deploys); send a real test email; confirm `support@adminos.co.za` receives mail; apply Supabase templates + Resend SMTP; **there is no password-reset page on web or mobile**, so the recovery template has no flow in the app yet; nothing emits `adminos/trial.expiring`, so the trial email never fires; rotating the Supabase service-role key invalidates old unsubscribe links.
