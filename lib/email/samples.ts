@@ -16,7 +16,7 @@ export function sampleEmails(assetBase?: string): { group: string; name: string;
   return [
     { group: 'Your business writing to a customer', name: 'Invoice follow-up', email: businessEmail({
       subject: 'Invoice INV-0042 is due on Friday',
-      body: 'Subject: Invoice INV-0042 is due on Friday\n\nHi Sipho,\n\nA friendly reminder that invoice INV-0042 for R100a0250.00 is due on Friday.\n\nKind regards,\nThandi',
+      body: 'Subject: Invoice INV-0042 is due on Friday\n\nHi Sipho,\n\nA friendly reminder that invoice INV-0042 for R1 250.00 is due on Friday.\n\nKind regards,\nThandi',
       business,
     }) },
     { group: 'Your business writing to a customer', name: 'Proposal (marketing)', email: businessEmail({
