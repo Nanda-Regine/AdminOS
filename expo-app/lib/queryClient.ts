@@ -20,11 +20,11 @@ export const queryClient = new QueryClient({
 /**
  * Offline cache on disk. AsyncStorage is plain files, so anything that would
  * hurt in the wrong hands stays memory-only: pay, profile, receipts, approvals
- * customer conversations and GPS-tagged clock history are never written to disk. What persists (task
+ * customer conversations, staff chat and GPS-tagged clock history are never written to disk. What persists (task
  * list, leave history, handbook, announcements, team names) is what an
  * employee needs during load-shedding and is low-harm.
  */
-const NEVER_PERSIST = new Set(['me', 'payslips', 'expenses', 'approvals', 'conversations', 'conversation', 'invoices', 'documents', 'notifications', 'clock'])
+const NEVER_PERSIST = new Set(['me', 'payslips', 'expenses', 'approvals', 'conversations', 'conversation', 'invoices', 'documents', 'notifications', 'clock', 'hub', 'hub-detail', 'hub-people'])
 
 export function shouldPersist(query: Query): boolean {
   const root = String(query.queryKey[0])

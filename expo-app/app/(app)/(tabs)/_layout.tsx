@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMe } from '@/hooks/useMe'
+import { useHubChannels } from '@/hooks/useHubChannels'
 import { can, isManager } from '@/store/session'
 import { C } from '@/components/ui'
 
@@ -17,8 +18,8 @@ function icon(name: IconName, active: IconName) {
 /**
  * Two layouts from one set of screens, chosen by permission (never by a role
  * name — tenants customise roles):
- *   employee → Home · Clock · Leave · Pay · More
- *   manager  → Home · Approvals · Inbox · More   (own clock/leave/pay under More)
+ *   employee → Home · Chat · Clock · Leave · Pay · More
+ *   manager  → Home · Chat · Approvals · Inbox · More   (own clock/leave/pay under More)
  * Hidden tabs keep their routes, so a push can still open /leave for anyone.
  */
 export default function TabsLayout() {
@@ -27,6 +28,8 @@ export default function TabsLayout() {
   const manager = isManager(me)
   const linked = Boolean(me?.staff)
   const approvals = can(me, 'approve_leave') || can(me, 'view_financials')
+
+  const unread = useHubChannels(30_000).data?.unreadTotal ?? 0
 
   const show = (visible: boolean) => (visible ? undefined : null)
 
@@ -48,6 +51,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline', 'home') }} />
+      <Tabs.Screen name="chat" options={{ title: 'Chat', href: show(me?.role !== 'client'), tabBarIcon: icon('chatbubble-ellipses-outline', 'chatbubble-ellipses'), tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined }} />
       <Tabs.Screen name="approvals" options={{ title: 'Approvals', href: show(manager && approvals), tabBarIcon: icon('checkmark-done-outline', 'checkmark-done') }} />
       <Tabs.Screen name="inbox" options={{ title: 'Inbox', href: show(can(me, 'view_communications')), tabBarIcon: icon('chatbubbles-outline', 'chatbubbles') }} />
       <Tabs.Screen name="clock" options={{ title: 'Clock', href: show(linked && !manager), tabBarIcon: icon('time-outline', 'time') }} />

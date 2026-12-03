@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { ThemeToggle } from './ThemeToggle'
 import { LogOut, Menu, X } from 'lucide-react'
 import { featuresByCategory, type BusinessType } from '@/lib/nav/features'
+import { useHubUnread } from './useHubUnread'
 
 
 
@@ -19,6 +20,7 @@ export function Sidebar({ businessType, permissions }: {
   // tenant's industry and the caller's role, so it cannot be a shared constant.
   const NAV_GROUPS = featuresByCategory(businessType, permissions)
   const pathname = usePathname()
+  const hubUnread = useHubUnread()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   // Below md the drawer is off-canvas when closed: take it out of the tab order
@@ -135,6 +137,11 @@ export function Sidebar({ businessType, permissions }: {
                   >
                     <Icon className="w-4 h-4 shrink-0" />
                     {item.label}
+                    {item.href === '/dashboard/hub' && hubUnread > 0 && (
+                      <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full text-[11px] font-semibold text-white flex items-center justify-center" style={{ background: 'var(--indigo)' }}>
+                        {hubUnread > 99 ? '99+' : hubUnread}<span className="sr-only"> unread messages</span>
+                      </span>
+                    )}
                   </Link>
                 )
               })}

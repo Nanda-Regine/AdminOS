@@ -19,7 +19,7 @@ import {
   FileSignature, ShieldCheck, Gauge, HeartPulse, BarChart3, Landmark,
   GraduationCap, Library, HandHeart, PiggyBank, Megaphone,
   Puzzle, CreditCard, Settings, Bot, Clapperboard, Truck, BadgeCheck,
-  ShieldAlert, PieChart,
+  ShieldAlert, PieChart, MessagesSquare,
 } from 'lucide-react'
 
 export type FeatureCategory =
@@ -78,6 +78,7 @@ export interface Feature {
 export const FEATURES: Feature[] = [
   // ── Command ───────────────────────────────────────────────────────────────
   { href: '/dashboard',                  label: 'Command Center', icon: LayoutDashboard, category: 'Command', exact: true },
+  { href: '/dashboard/hub',              label: 'Chat',           icon: MessagesSquare,  category: 'Command' },
   { href: '/dashboard/getting-started',  label: 'Getting Started', icon: GraduationCap,  category: 'Command', requires: 'manage_settings' },
   { href: '/dashboard/workflow-monitor', label: 'Automations',    icon: Activity,        category: 'Command', requires: 'view_analytics' },
   { href: '/dashboard/analytics',        label: 'Analytics',      icon: BarChart3,       category: 'Command', requires: 'view_analytics' },

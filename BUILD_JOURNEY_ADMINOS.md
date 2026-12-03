@@ -3885,3 +3885,21 @@ Rule: make finishing work feel good, without turning a business tool into a game
 
 ### Laptop notes
 Some files in the repo's `node_modules` fail to read (OneDrive); install `sharp` in a temp folder to run `scripts/nia-brand.mjs`. No local builds or type-checks; CI does them.
+
+---
+
+## AdminOS Hub phases 1 + 2 — staff chat built (2026-12-03, branch `feat/hub-staff-chat`, NOT live)
+
+Stacked on `launch/nia-brand`. **Do not merge to `main` before the migration is applied** (the Chat page and tab would error).
+
+**Built**
+- Migration `supabase/migrations/20261203_hub_staff_chat.sql` (4 new tables + `hub_inbox()`, service role only). **Not applied to production; needs owner approval.**
+- Access rules `lib/hub/rules.ts` + `lib/hub/server.ts`: direct and team chats visible to participants only (owners/admins included); one announcements channel per business, posting needs `send_broadcasts`; external `client` role excluded; team history starts at join; soft delete only.
+- API `app/api/hub/*`; push to colleagues (skips muted and people without access); retry-safe sending (`clientId`); `chat` rate limit.
+- Web `/dashboard/hub` + sidebar unread badge. Mobile Chat tab, thread, new chat, settings; reactions; chat is never cached to disk.
+- Polling, not realtime (web 4 s in a chat / 15 s list; mobile 5 s / 12 s), paused when hidden.
+
+**Checked:** migration applied twice and exercised on a throwaway in-memory Postgres (PGlite, with stub `tenants` table and roles): constraints, tenant FKs, unread, history floor, anon/authenticated denied. `tests/hubRules`, `navAccess`, `roleMatrix` pass; quality ratchet no regressions.
+**Not checked:** type-check and Android bundle (CI); no run against real Supabase, in a browser or on a phone (keyboard behaviour on Android especially); `lib/hub/server.ts` and the routes have no direct tests.
+
+**Next:** CI green → owner approves migration → apply → merge → two-login walk on web + phone. Colleagues only appear once they have a login (staff invite). Add staff chat (private to participants, retention) to the privacy policy. Not in this release: attachments, message editing, voice notes. Phase 3 (client chat) after email delivery is proven.
