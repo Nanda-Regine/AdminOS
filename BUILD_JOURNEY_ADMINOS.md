@@ -3807,3 +3807,51 @@ Plan v1 assumed more was missing than is. The scan (92 file reads, read-only) fo
 **Changes from Plan v1:** the payments ledger moved ahead of auto-matching (no undo otherwise); hardening and speed moved to the front because they fix existing correctness and the slowest user-visible path; "predictive brief" depends on the ledger for the late-payer part; learning/graduation moved last because they need weeks of queue data.
 
 **Decisions for Nanda:** approve the `agent_actions` migration when step 4 is ready; confirm default tier **B** (propose, never silently settle) for bank auto-match; and decide whether the Expo push credentials get set up now, since step 3 only reaches a phone with them. **UNVERIFIED in the scan:** ops, sales and cashflow pages, mobile `/approvals`, who inserts `workflow_queue` rows, real data behind the forecast's opening balance, RLS on realtime channels.
+
+---
+
+## AdminOS Hub — own chat instead of waiting on WhatsApp (decided 2026-12-03, not started)
+
+**Decision (owner):** build AdminOS's own chat hub for staff and clients, tied into dashboard features. WhatsApp code stays, parked as an optional later channel. Do not market the hub as a full WhatsApp replacement yet.
+
+**Principle:** staff use the app; clients open a secure link in the browser (no download, no password) and are told about replies by email or SMS.
+
+**Existing pieces (quick look, untested):** `conversations` + `messages` tables (channels whatsapp/email/dashboard), live dashboard inbox, client portal token link (read-only view), Expo conversation screen + push registration, website widget message API.
+
+**Build order**
+1. Data model + access rules: hub channel, participants, read state; private chats visible to participants only (not tenant-wide).
+2. Staff chat: direct, team and announcements on web + mobile, with push.
+3. Client chat: secure link, replies, attachments, notifications, expiry/revocation, POPIA consent + retention.
+4. Cards: invoices (pay details, proof of payment) and tasks first, then leave, bookings, payslips/documents.
+5. AI reply drafts from the contact's real history; website widget into the same inbox.
+
+**Out of v1:** voice and video calls.
+**Check before phase 3:** email delivery to outside users (last recorded as broken). Huawei has no push.
+**Any production migration needs the owner's approval.**
+
+**The hub alone does not make AdminOS launch-ready.** Re-verify the open items from Session 21 (store accounts, reviewer logins, push credentials, privacy policy, security gaps, offline/slow-data performance) before any store submission.
+
+### Fun UX (agreed 2026-12-03)
+Rule: make finishing work feel good, without turning a business tool into a game.
+- **First release:** "Needs You" as swipeable cards (approve / send / snooze) ending in "All caught up"; invoice-paid moment (short animation + vibration); chat reactions.
+- **Later:** daily win recap (real numbers only), voice notes, sticker pack, colleague shout-out card, business streaks (VAT on time, books reconciled), friendly empty screens, greetings in the user's language + SA milestones.
+- **Guardrails:** no staff leaderboards; light animations for cheap phones / prepaid data; sound and motion can be switched off.
+
+## Launch readiness (started 2026-12-03)
+- Live check: home + login 200; `/api/health` **503** (database ok, redis error, inngest missing_key, AI key present); `/offline` 404.
+- Order: Redis + Inngest → store accounts / assets → privacy policy + password reset → Hub staff chat → real-device test + pilots → store submission → client chat.
+- Owner confirmed: Play Console is an **organisation** account, so the 12-tester / 14-day closed test does not apply.
+
+### Findings 2026-12-03 (names only checked, no values read)
+- **Inngest:** `INNGEST_SIGNING_KEY` is absent from both GitHub Actions secrets and the `adminos` Worker (`INNGEST_EVENT_KEY` is present). Inngest-run background jobs are very likely not running; confirm in the Inngest dashboard. Fix: add the GitHub secret, redeploy via `cf-build`, sync `https://www.adminos.co.za/api/inngest` in Inngest.
+- **Redis:** both Upstash secrets exist on the Worker, but the health ping fails. Cause not determined (the health route discards the error). Check the database still exists in Upstash and that URL + token match; if re-copied, update the **GitHub** secrets, because each deploy overwrites the Worker's.
+- Worker also has no `RESEND_FROM_EMAIL`, `META_APP_SECRET`, `META_WEBHOOK_SECRET` (WhatsApp parked).
+- **Reminder cadence guard:** already built (`lib/debt/cadence.ts`, 72 h auto / 24 h manual, tested). No change needed.
+- **Privacy + terms corrections:** drafted on branch `launch/privacy-policy`, uncommitted, not type-checked, awaiting owner approval. Information Officer added (Nandawula Kabali-Kagwa). Open: registered address, Information Regulator registration, provider regions/DPAs, Sentry consent choice (drafted as necessary monitoring).
+- **Account deletion purge** runs on Inngest, so the 30-day removal depends on the signing key being fixed.
+- **Hosting is Cloudflare only** (Worker routes on apex + www).
+- **Resend DNS:** zone has Cloudflare Email Routing MX/SPF for receiving; no Resend records yet (`resend._domainkey`, `send` MX + TXT). `RESEND_FROM_EMAIL` not set.
+- **14:14 UTC re-check:** health still 503; GitHub secrets unchanged since 2026-10-24, so newly added keys had not reached the live app.
+- **Keys uploaded 2026-12-03:** 20 secrets from `.env.local` to GitHub Actions (Upstash, Supabase, Anthropic tested OK first; Resend accepted). `CRON_SECRET` empty locally, left as is. Not live until `cf-build` runs.
+- **Resend:** domain added, status failed. Needs TXT `resend._domainkey`, MX `send` (feedback-smtp.sa-east-1.amazonses.com, 10), TXT `send` SPF. Do NOT add Resend's root receiving MX: it would take mail away from Cloudflare Email Routing. Set `RESEND_FROM_EMAIL` after verification.
+- **2026-12-03 14:57 UTC — live health 200 ok** (database, redis ok; inngest + AI configured) after `cf-build` run 47131998067. Resend DNS records added (DKIM, `send` MX + SPF), `RESEND_FROM_EMAIL` set. Still to confirm: Inngest app sync + job runs, Resend domain verified, a real email delivered.

@@ -4,6 +4,12 @@ The story of building AdminOS from scratch to production-ready B2B SaaS, phase b
 
 ---
 
+## AdminOS Hub decided (Dec 3 2026)
+
+Own chat hub for staff and clients replaces waiting on WhatsApp (WhatsApp parked, code kept). Order: data model + access rules → staff chat → client secure-link chat → dashboard cards → AI + widget. Not started. Full plan: `BUILD_JOURNEY_ADMINOS.md` → "AdminOS Hub".
+
+---
+
 ## FNB hackathon pack, bank reconciliation loop, security + readiness audits (Oct 24 2026)
 
 - **Submission:** pitch deck (14 slides, PDF + HTML), 3-minute demo flow with a "don't claim" list, README section, refreshed demo tenant (sample WhatsApp, bookings, seeded FNB-style statement). Live at adminos.co.za; repo is public.
