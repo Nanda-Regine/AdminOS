@@ -24,7 +24,7 @@ export const queryClient = new QueryClient({
  * list, leave history, handbook, announcements, team names) is what an
  * employee needs during load-shedding and is low-harm.
  */
-const NEVER_PERSIST = new Set(['me', 'payslips', 'expenses', 'approvals', 'conversations', 'conversation', 'invoices', 'documents', 'notifications', 'clock', 'hub', 'hub-detail', 'hub-people'])
+const NEVER_PERSIST = new Set(['me', 'payslips', 'expenses', 'approvals', 'conversations', 'conversation', 'invoices', 'documents', 'notifications', 'clock', 'hub', 'hub-detail', 'hub-people', 'hub-search', 'hub-file'])
 
 export function shouldPersist(query: Query): boolean {
   const root = String(query.queryKey[0])

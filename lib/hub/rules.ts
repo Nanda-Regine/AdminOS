@@ -14,7 +14,11 @@ export const MAX_BODY = 4000
 export const MAX_TEAM_SIZE = 100
 export const MESSAGE_PAGE = 50
 export const CHANGES_PAGE = 200
+/** The one-tap row; any emoji may be used. */
 export const REACTIONS = ['👍', '❤️', '😂', '🎉', '✅', '👀'] as const
+export const MAX_MENTIONS = 20
+/** How long after the last keystroke someone still shows as typing. */
+export const TYPING_WINDOW_MS = 8_000
 
 export interface Membership {
   role: MemberRole
@@ -101,9 +105,12 @@ export function pushRecipients(input: {
   senderId: string
   hubUsers: readonly string[]
   members: ReadonlyArray<{ userId: string; leftAt: string | null; muted: boolean }>
+  /** Being named gets through a mute, but never beyond who can read the chat. */
+  mentions?: readonly string[]
 }): string[] {
   const active = new Set(input.hubUsers)
-  const muted = new Set(input.members.filter((m) => m.muted).map((m) => m.userId))
+  const named = new Set(input.mentions ?? [])
+  const muted = new Set(input.members.filter((m) => m.muted && !named.has(m.userId)).map((m) => m.userId))
   const audience = input.kind === 'announcement'
     ? input.hubUsers
     : input.members.filter((m) => m.leftAt === null).map((m) => m.userId)
@@ -128,12 +135,51 @@ export function summariseReactions(
   rows: ReadonlyArray<{ user_id: string; emoji: string; removed_at: string | null }>,
   userId: string,
 ): ReactionSummary[] {
-  const out: ReactionSummary[] = []
-  for (const emoji of REACTIONS) {
-    const live = rows.filter((r) => r.emoji === emoji && r.removed_at === null)
-    if (live.length) out.push({ emoji, count: live.length, mine: live.some((r) => r.user_id === userId) })
+  const out = new Map<string, ReactionSummary>()
+  for (const r of rows) {
+    if (r.removed_at !== null || !isEmoji(r.emoji)) continue
+    const seen = out.get(r.emoji) ?? { emoji: r.emoji, count: 0, mine: false }
+    seen.count++
+    seen.mine ||= r.user_id === userId
+    out.set(r.emoji, seen)
   }
-  return out
+  // Most used first; the quick row breaks ties so chips do not jump around.
+  const rank = (e: string) => { const i = (REACTIONS as readonly string[]).indexOf(e); return i < 0 ? REACTIONS.length : i }
+  return [...out.values()].sort((a, b) => b.count - a.count || rank(a.emoji) - rank(b.emoji) || a.emoji.localeCompare(b.emoji))
+}
+
+/**
+ * One emoji and nothing else — including flags, skin tones, keycaps and joined
+ * sequences. Keeps reactions from becoming a second message box.
+ */
+export function isEmoji(s: string): boolean {
+  if (s.length === 0 || s.length > 16) return false
+  const one = String.raw`(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)`
+  const pattern = String.raw`^(?:${one}(?:\u200D${one})*|\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3)$`
+  return new RegExp(pattern, 'u').test(s)
+}
+
+/** Only your own words, and only while you may still post there. */
+export function canEditMessage(input: {
+  kind: ChannelKind; membership: Membership | null; senderId: string; userId: string; mayBroadcast: boolean
+}): boolean {
+  return input.senderId === input.userId && canPost(input.kind, input.membership, input.mayBroadcast)
+}
+
+/** Pinning shapes what everyone sees first: participants in chats, publishers in announcements. */
+export function canPin(kind: ChannelKind, membership: Membership | null, mayBroadcast: boolean): boolean {
+  return canPost(kind, membership, mayBroadcast)
+}
+
+export function isTyping(typingAt: string | null, now: number): boolean {
+  return typingAt !== null && now - Date.parse(typingAt) < TYPING_WINDOW_MS
+}
+
+export function typingLabel(names: readonly string[]): string {
+  if (names.length === 0) return ''
+  if (names.length === 1) return `${names[0]} is typing…`
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`
+  return 'Several people are typing…'
 }
 
 /**

@@ -1,12 +1,15 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { BellOff, Megaphone, MessagesSquare, Plus, Users, User } from 'lucide-react'
+import { BellOff, Megaphone, MessagesSquare, Palette, Plus, Search, Users, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { hubApi, usePoll, day, clock, UNREAD_EVENT, type ChannelList, type ChannelSummary } from './api'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
+import { SearchPanel } from './SearchPanel'
+import { AppearanceModal } from './AppearanceModal'
+import { usePrefs } from './usePrefs'
 
 const ICON = { direct: User, team: Users, announcement: Megaphone } as const
 
@@ -19,6 +22,10 @@ export function HubClient({ initialChannelId }: { initialChannelId: string | nul
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(initialChannelId)
   const [creating, setCreating] = useState(false)
+  const [styling, setStyling] = useState(false)
+  const [search, setSearch] = useState<{ channelId: string | null } | null>(null)
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
+  const look = usePrefs()
 
   const refresh = useCallback(async () => {
     try {
@@ -32,7 +39,8 @@ export function HubClient({ initialChannelId }: { initialChannelId: string | nul
   }, [])
   usePoll(refresh, 15_000)
 
-  function select(id: string | null) {
+  function select(id: string | null, messageId: string | null = null) {
+    setFocus(messageId ? { id: messageId, n: Date.now() } : null)
     setSelected(id)
     window.history.replaceState(null, '', id ? `/dashboard/hub?c=${id}` : '/dashboard/hub')
   }
@@ -40,8 +48,10 @@ export function HubClient({ initialChannelId }: { initialChannelId: string | nul
   return (
     <div className="flex min-h-0" style={{ height: 'calc(100dvh - var(--topbar-h))' }}>
       <section aria-label="Chats" className={`${selected ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 shrink-0 border-r min-h-0`} style={{ borderColor: 'var(--border)' }}>
-        <div className="p-3 border-b" style={{ borderColor: 'var(--border)' }}>
-          <Button className="w-full" onClick={() => setCreating(true)}><Plus className="w-4 h-4" aria-hidden /> New chat</Button>
+        <div className="p-3 border-b flex gap-2" style={{ borderColor: 'var(--border)' }}>
+          <Button className="flex-1" onClick={() => setCreating(true)}><Plus className="w-4 h-4" aria-hidden /> New chat</Button>
+          <Button variant="secondary" aria-label="Search all chats" className="w-11 !px-0" onClick={() => setSearch({ channelId: null })}><Search className="w-4 h-4" /></Button>
+          <Button variant="secondary" aria-label="Chat appearance" className="w-11 !px-0" onClick={() => setStyling(true)}><Palette className="w-4 h-4" /></Button>
         </div>
         {error && (
           <div role="alert" className="m-3 rounded-lg p-3 text-sm space-y-2" style={{ background: 'var(--chip-red-bg)', color: 'var(--chip-red-fg)' }}>
@@ -64,7 +74,8 @@ export function HubClient({ initialChannelId }: { initialChannelId: string | nul
 
       <section aria-label="Conversation" className={`${selected ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0 min-h-0`}>
         {selected ? (
-          <Thread key={selected} channelId={selected} onBack={() => select(null)} onChanged={refresh} onLeft={() => { select(null); void refresh() }} />
+          <Thread key={`${selected}:${focus?.n ?? 0}`} channelId={selected} focusId={focus?.id ?? null} look={look}
+            onBack={() => select(null)} onChanged={refresh} onLeft={() => { select(null); void refresh() }} onSearch={() => setSearch({ channelId: selected })} />
         ) : (
           <div className="m-auto p-6">
             <EmptyState icon={MessagesSquare} title="Pick a chat" body="Message a colleague, start a team chat, or read the latest announcement." />
@@ -72,6 +83,8 @@ export function HubClient({ initialChannelId }: { initialChannelId: string | nul
         )}
       </section>
 
+      {styling && <AppearanceModal look={look} onClose={() => setStyling(false)} />}
+      {search && <SearchPanel channelId={search.channelId} onClose={() => setSearch(null)} onOpen={(h) => { setSearch(null); select(h.channelId, h.id) }} />}
       {creating && <NewChat onClose={() => setCreating(false)} onOpened={(id) => { setCreating(false); select(id); void refresh() }} />}
     </div>
   )

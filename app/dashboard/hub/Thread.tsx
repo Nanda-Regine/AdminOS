@@ -1,40 +1,65 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Send, Settings2, SmilePlus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Pin, Search, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { MAX_BODY, REACTIONS, mergeMessages } from '@/lib/hub/rules'
-import { hubApi, usePoll, clock, day, type ChannelDetail, type Message, type MessagePage } from './api'
+import { mergeMessages, typingLabel } from '@/lib/hub/rules'
+import { hubApi, usePoll, day, type ChannelDetail, type Message, type MessagePage, type Read } from './api'
 import { ChatSettings } from './ChatSettings'
+import { Composer, type Outgoing } from './Composer'
+import { MessageBubble, type BubbleActions } from './MessageBubble'
+import { chime, type Appearance } from './usePrefs'
 
 /** A message still on its way (or stuck): the clientId makes retrying safe. */
-interface Pending { clientId: string; body: string; failed: string | null }
+interface Pending extends Outgoing { clientId: string; failed: string | null }
 
-export function Thread({ channelId, onBack, onChanged, onLeft }: {
-  channelId: string; onBack: () => void; onChanged: () => Promise<void>; onLeft: () => void
+export function Thread({ channelId, focusId, look, onBack, onChanged, onLeft, onSearch }: {
+  channelId: string; focusId: string | null; look: Appearance
+  onBack: () => void; onChanged: () => Promise<void>; onLeft: () => void; onSearch: () => void
 }) {
   const base = `/api/hub/channels/${channelId}`
   const [detail, setDetail] = useState<ChannelDetail | null>(null)
   const [messages, setMessages] = useState<Message[] | null>(null)
   const [hasOlder, setHasOlder] = useState(false)
   const [pending, setPending] = useState<Pending[]>([])
-  const [draft, setDraft] = useState('')
+  const [typing, setTyping] = useState<string[]>([])
+  const [reads, setReads] = useState<Read[]>([])
   const [error, setError] = useState<string | null>(null)
   const [settings, setSettings] = useState(false)
-  const [menuFor, setMenuFor] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState<string | null>(null)
+  const [pinsOpen, setPinsOpen] = useState(false)
+  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [editing, setEditing] = useState<Message | null>(null)
+  const [restore, setRestore] = useState<{ text: string; n: number } | null>(null)
+  const [highlight, setHighlight] = useState<string | null>(focusId)
+  const [away, setAway] = useState(false)
   const cursor = useRef<string | null>(null)
   const unseen = useRef(true)
+  const known = useRef<Set<string> | null>(null)
+  const sounds = useRef(false)
+  sounds.current = look.prefs.sounds
   const scroller = useRef<HTMLDivElement>(null)
-  const atBottom = useRef(true)
+  const atBottom = useRef(!focusId)
 
   const loadDetail = useCallback(async () => {
-    setDetail(await hubApi<ChannelDetail>(base))
+    try { setDetail(await hubApi<ChannelDetail>(base)) }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not load this chat.') }
   }, [base])
+  // Pins, names and your rights change less often than messages.
+  usePoll(loadDetail, 30_000)
+
+  /** Folds server messages in, and notices which of them are news from someone else. */
+  const absorb = useCallback((incoming: Message[], live: boolean) => {
+    if (known.current === null) known.current = new Set()
+    else if (live && incoming.some((m) => !m.mine && !known.current!.has(m.id))) {
+      unseen.current = true
+      if (sounds.current) chime()
+    }
+    for (const m of incoming) known.current.add(m.id)
+    setMessages((now) => mergeMessages(now ?? [], incoming))
+  }, [])
 
   const sync = useCallback(async () => {
     try {
-      if (!detail) await loadDetail()
       let more = true
       while (more) {
         const since = cursor.current
@@ -42,19 +67,17 @@ export function Thread({ channelId, onBack, onChanged, onLeft }: {
         cursor.current = page.cursor
         more = page.more
         if (!since) setHasOlder(page.hasOlder)
-        setMessages((now) => {
-          // The poll overlaps by a few seconds, so only a message not yet on screen counts as news.
-          if (page.messages.some((m) => !m.mine && !now?.some((x) => x.id === m.id))) unseen.current = true
-          return mergeMessages(now ?? [], page.messages)
-        })
+        absorb(page.messages, since !== null)
+        setTyping(page.typing)
+        setReads(page.reads)
         setPending((now) => now.filter((p) => !page.messages.some((m) => m.clientId === p.clientId)))
       }
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load this chat.')
     }
-  }, [base, detail, loadDetail])
-  usePoll(sync, 4_000)
+  }, [base, absorb])
+  usePoll(sync, 3_000)
 
   // Mark read once the new messages are on screen and the tab is being looked at.
   useEffect(() => {
@@ -66,13 +89,41 @@ export function Thread({ channelId, onBack, onChanged, onLeft }: {
   useEffect(() => {
     const el = scroller.current
     if (el && atBottom.current) el.scrollTop = el.scrollHeight
-  }, [messages, pending])
+  }, [messages, pending, typing.length])
+
+  const loadOlder = useCallback(async (before: string) => {
+    const page = await hubApi<MessagePage>(`${base}/messages?before=${encodeURIComponent(before)}`)
+    atBottom.current = false
+    absorb(page.messages, false)
+    setHasOlder(page.hasOlder)
+  }, [base, absorb])
+
+  // Opening a search result or a quote: page back until it is on screen.
+  const seek = useRef<{ id: string; tries: number } | null>(focusId ? { id: focusId, tries: 0 } : null)
+  const jump = useCallback((id: string) => { seek.current = { id, tries: 0 }; atBottom.current = false; setHighlight(id); setMessages((m) => (m ? [...m] : m)) }, [])
+  useEffect(() => {
+    const target = seek.current
+    if (!target || !messages) return
+    const el = document.getElementById(`msg-${target.id}`)
+    if (el) {
+      seek.current = null
+      el.scrollIntoView({ block: 'center' })
+      setTimeout(() => setHighlight(null), 2500)
+    } else if (hasOlder && target.tries < 20 && messages[0]) {
+      target.tries++
+      void loadOlder(messages[0].createdAt).catch(() => { seek.current = null })
+    } else {
+      seek.current = null
+    }
+  }, [messages, hasOlder, loadOlder])
 
   async function transmit(p: Pending) {
     setPending((now) => [...now.filter((x) => x.clientId !== p.clientId), { ...p, failed: null }])
     try {
-      const sent = await hubApi<Message>(`${base}/messages`, 'POST', { body: p.body, clientId: p.clientId })
-      setMessages((now) => mergeMessages(now ?? [], [sent]))
+      const sent = await hubApi<Message>(`${base}/messages`, 'POST', {
+        body: p.body, clientId: p.clientId, replyTo: p.replyTo, mentions: p.mentions, attachmentIds: p.attachmentIds,
+      })
+      absorb([sent], false)
       setPending((now) => now.filter((x) => x.clientId !== p.clientId))
       void onChanged()
     } catch (e) {
@@ -81,148 +132,119 @@ export function Thread({ channelId, onBack, onChanged, onLeft }: {
     }
   }
 
-  function submit() {
-    const body = draft.trim()
-    if (!body) return
-    setDraft('')
-    atBottom.current = true
-    void transmit({ clientId: crypto.randomUUID(), body, failed: null })
+  async function act(run: () => Promise<unknown>): Promise<boolean> {
+    try { await run(); await Promise.all([sync(), loadDetail()]); return true }
+    catch (e) { setError(e instanceof Error ? e.message : 'That did not work.'); return false }
   }
 
-  async function loadOlder() {
-    const first = messages?.[0]
-    if (!first) return
-    try {
-      const page = await hubApi<MessagePage>(`${base}/messages?before=${encodeURIComponent(first.createdAt)}`)
-      atBottom.current = false
-      setMessages((now) => mergeMessages(now ?? [], page.messages))
-      setHasOlder(page.hasOlder)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load earlier messages.')
-    }
+  const patch = (m: Message, body: unknown) => hubApi(`/api/hub/messages/${m.id}`, 'PATCH', body)
+  const actions: BubbleActions = {
+    react: (m, emoji) => void act(() => patch(m, { emoji, on: !m.reactions.some((r) => r.emoji === emoji && r.mine) })),
+    reply: (m) => { setEditing(null); setReplyTo(m) },
+    edit: (m) => { setReplyTo(null); setEditing(m) },
+    pin: (m) => void act(() => patch(m, { pinned: !m.pinned })),
+    remove: (m) => void act(() => hubApi(`/api/hub/messages/${m.id}`, 'DELETE')),
+    jump,
   }
 
-  async function act(run: () => Promise<unknown>) {
-    setMenuFor(null)
-    setConfirming(null)
-    try { await run(); await sync() } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.') }
+  const names = [...(detail?.mentionable ?? []).map((p) => p.name), ...(detail?.members ?? []).filter((m) => m.me).map((m) => m.name)]
+  const lastMine = [...(messages ?? [])].reverse().find((m) => m.mine && !m.deleted)
+  function receiptFor(m: Message): string | null {
+    if (m.id !== lastMine?.id || !detail || detail.kind === 'announcement') return null
+    const seen = reads.filter((r) => Date.parse(r.readAt) >= Date.parse(m.createdAt))
+    if (seen.length === 0) return 'Sent'
+    return detail.kind === 'direct' ? 'Seen' : `Seen by ${seen.length}`
   }
+
+  const iconButton = 'w-11 h-11 flex items-center justify-center rounded-lg hover:bg-[var(--surface-hover)]'
+  const pins = detail?.pinned ?? []
 
   return (
     <>
-      <header className="flex items-center gap-2 px-2 py-2 border-b shrink-0" style={{ borderColor: 'var(--border)' }}>
-        <button type="button" onClick={onBack} aria-label="Back to chats" className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg" style={{ color: 'var(--text-secondary)' }}>
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+      <header className="flex items-center gap-1 px-2 py-2 border-b shrink-0" style={{ borderColor: 'var(--border)', background: 'var(--navy-800)' }}>
+        <button type="button" onClick={onBack} aria-label="Back to chats" className={`md:hidden ${iconButton}`} style={{ color: 'var(--text-secondary)' }}><ArrowLeft className="w-5 h-5" /></button>
         <div className="min-w-0 flex-1 md:pl-2">
           <h2 className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{detail?.title ?? 'Chat'}</h2>
-          <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-            {detail?.kind === 'direct' && 'Only the two of you can read this'}
-            {detail?.kind === 'team' && `${detail.members.length} people`}
-            {detail?.kind === 'announcement' && 'Everyone in the business'}
+          <p className="text-xs truncate" aria-live="polite" style={{ color: typing.length ? 'var(--chip-green-fg)' : 'var(--text-muted)' }}>
+            {typingLabel(typing) || (detail?.kind === 'direct' ? 'Only the two of you can read this'
+              : detail?.kind === 'team' ? `${detail.members.length} people`
+              : detail ? 'Everyone in the business' : '')}
           </p>
         </div>
-        {detail && (
-          <button type="button" onClick={() => setSettings(true)} aria-label="Chat settings" className="w-11 h-11 flex items-center justify-center rounded-lg hover:bg-[var(--surface-hover)]" style={{ color: 'var(--text-secondary)' }}>
-            <Settings2 className="w-5 h-5" />
-          </button>
-        )}
+        <button type="button" onClick={onSearch} aria-label="Search this chat" className={iconButton} style={{ color: 'var(--text-secondary)' }}><Search className="w-5 h-5" /></button>
+        {detail && <button type="button" onClick={() => setSettings(true)} aria-label="Chat settings" className={iconButton} style={{ color: 'var(--text-secondary)' }}><Settings2 className="w-5 h-5" /></button>}
       </header>
+
+      {pins.length > 0 && (
+        <div className="border-b shrink-0" style={{ borderColor: 'var(--border)', background: 'var(--surface-1)' }}>
+          <button type="button" onClick={() => setPinsOpen((v) => !v)} aria-expanded={pinsOpen} className="w-full flex items-center gap-2 px-4 min-h-11 text-left text-xs" style={{ color: 'var(--text-primary)' }}>
+            <Pin className="w-3.5 h-3.5 shrink-0" aria-hidden />
+            <span className="truncate flex-1">{pins[0].body || pins[0].attachments[0]?.name}</span>
+            <span style={{ color: 'var(--text-muted)' }}>{pins.length} pinned</span>
+          </button>
+          {pinsOpen && (
+            <ul className="max-h-40 overflow-y-auto">
+              {pins.map((p) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => { setPinsOpen(false); jump(p.id) }} className="w-full text-left px-4 min-h-11 text-xs truncate hover:bg-[var(--surface-hover)]" style={{ color: 'var(--text-secondary)' }}>
+                    <strong>{p.sender}:</strong> {p.body || p.attachments[0]?.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {error && <p role="alert" className="px-4 py-2 text-sm" style={{ background: 'var(--chip-red-bg)', color: 'var(--chip-red-fg)' }}>{error}</p>}
 
-      <div ref={scroller} role="log" aria-label="Messages" className="flex-1 overflow-y-auto px-3 py-3 space-y-2 min-h-0"
-        onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}>
-        {messages === null && !error && <p className="text-sm text-center py-8" style={{ color: 'var(--text-muted)' }}>Loading messages…</p>}
-        {hasOlder && <div className="text-center"><Button size="sm" variant="ghost" onClick={() => void loadOlder()}>Show earlier messages</Button></div>}
-        {messages?.length === 0 && pending.length === 0 && (
-          <p className="text-sm text-center py-8" style={{ color: 'var(--text-muted)' }}>
-            {detail?.canPost === false ? 'No announcements yet.' : 'No messages yet. Say hello.'}
-          </p>
-        )}
-        {messages?.map((m, i) => {
-          const newDay = i === 0 || day(messages[i - 1].createdAt) !== day(m.createdAt)
-          return (
+      <div className="flex-1 min-h-0 relative">
+        <div ref={scroller} role="log" aria-label="Messages" className="absolute inset-0 overflow-y-auto px-3 py-3 space-y-2"
+          style={{ backgroundImage: look.wallpaper.css, backgroundSize: look.wallpaper.size }}
+          onScroll={(e) => { const el = e.currentTarget; const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80; atBottom.current = near; setAway(!near) }}>
+          {messages === null && !error && <p className="text-sm text-center py-8" style={{ color: 'var(--text-muted)' }}>Loading messages…</p>}
+          {hasOlder && <div className="text-center"><Button size="sm" variant="secondary" onClick={() => messages?.[0] && void loadOlder(messages[0].createdAt).catch((e: Error) => setError(e.message))}>Show earlier messages</Button></div>}
+          {messages?.length === 0 && pending.length === 0 && (
+            <p className="text-sm text-center py-8" style={{ color: 'var(--text-muted)' }}>{detail?.canPost === false ? 'No announcements yet.' : 'No messages yet. Say hello 👋'}</p>
+          )}
+          {messages?.map((m, i) => (
             <div key={m.id}>
-              {newDay && <p className="text-[11px] text-center my-3" style={{ color: 'var(--text-muted)' }}>{day(m.createdAt)}</p>}
-              <div className={`flex flex-col ${m.mine ? 'items-end' : 'items-start'}`}>
-                <div className="flex items-end gap-1 max-w-[88%] md:max-w-[70%]">
-                  <div className={`rounded-2xl px-3.5 py-2 min-w-0 ${m.mine ? 'order-2' : ''}`}
-                    style={m.mine ? { background: 'var(--indigo)', color: '#fff' } : { background: 'var(--surface-2)', color: 'var(--text-primary)' }}>
-                    {!m.mine && detail?.kind !== 'direct' && <p className="text-xs font-semibold" style={{ color: 'var(--indigo-light)' }}>{m.sender}</p>}
-                    <p className={`text-sm whitespace-pre-wrap break-words ${m.deleted ? 'italic opacity-70' : ''}`}>{m.deleted ? 'Message deleted' : m.body}</p>
-                    <p className="text-[10px] mt-0.5 opacity-70 text-right">{clock(m.createdAt)}</p>
-                  </div>
-                  {!m.deleted && (
-                    <button type="button" onClick={() => { setConfirming(null); setMenuFor(menuFor === m.id ? null : m.id) }}
-                      aria-label={`React to or manage the message from ${m.mine ? 'you' : m.sender}`} aria-expanded={menuFor === m.id}
-                      className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-full opacity-60 hover:opacity-100 focus-visible:opacity-100 ${m.mine ? 'order-1' : ''}`}
-                      style={{ color: 'var(--text-muted)' }}>
-                      <SmilePlus className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-                {menuFor === m.id && (
-                  <div className="flex flex-wrap items-center gap-1 mt-1 rounded-xl p-1" style={{ background: 'var(--surface-2)' }}>
-                    {REACTIONS.map((emoji) => {
-                      const mine = m.reactions.some((r) => r.emoji === emoji && r.mine)
-                      return (
-                        <button key={emoji} type="button" aria-label={`${mine ? 'Remove' : 'Add'} reaction ${emoji}`} aria-pressed={mine}
-                          onClick={() => void act(() => hubApi(`/api/hub/messages/${m.id}`, 'PATCH', { emoji, on: !mine }))}
-                          className="w-11 h-11 rounded-lg text-lg hover:bg-[var(--surface-hover)]">{emoji}</button>
-                      )
-                    })}
-                    {m.canDelete && (confirming === m.id ? (
-                      <Button size="sm" variant="danger" onClick={() => void act(() => hubApi(`/api/hub/messages/${m.id}`, 'DELETE'))}>Delete for everyone</Button>
-                    ) : (
-                      <button type="button" onClick={() => setConfirming(m.id)} aria-label="Delete message" className="w-11 h-11 flex items-center justify-center rounded-lg hover:bg-[var(--surface-hover)]" style={{ color: 'var(--chip-red-fg)' }}>
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {m.reactions.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {m.reactions.map((r) => (
-                      <button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={`${r.emoji} ${r.count}${r.mine ? ', including yours' : ''}`}
-                        onClick={() => void act(() => hubApi(`/api/hub/messages/${m.id}`, 'PATCH', { emoji: r.emoji, on: !r.mine }))}
-                        className="min-h-8 px-2 rounded-full text-xs border pointer-coarse:min-h-11"
-                        style={{ borderColor: r.mine ? 'var(--indigo)' : 'var(--border-hover)', background: r.mine ? 'var(--indigo-muted)' : 'var(--surface-1)', color: 'var(--text-primary)' }}>
-                        {r.emoji} {r.count}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {(i === 0 || day(messages[i - 1].createdAt) !== day(m.createdAt)) && (
+                <p className="text-[11px] w-fit mx-auto my-3 rounded-full px-3 py-0.5" style={{ color: 'var(--text-secondary)', background: 'var(--navy-800)' }}>{day(m.createdAt)}</p>
+              )}
+              <MessageBubble message={m} showSender={detail?.kind !== 'direct'} names={names} accent={look.accent} fontSize={look.fontSize}
+                canPost={detail?.canPost ?? false} canPin={detail?.canPin ?? false} highlight={highlight === m.id} receipt={receiptFor(m)} actions={actions} />
             </div>
-          )
-        })}
-        {pending.map((p) => (
-          <div key={p.clientId} className="flex flex-col items-end">
-            <p className="max-w-[88%] md:max-w-[70%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap break-words text-white opacity-60" style={{ background: 'var(--indigo)' }}>{p.body}</p>
-            {p.failed ? (
-              <div className="flex items-center gap-2 mt-1">
-                <span role="alert" className="text-xs" style={{ color: 'var(--chip-red-fg)' }}>{p.failed}</span>
-                <Button size="sm" variant="secondary" onClick={() => void transmit(p)}>Retry</Button>
-                <Button size="sm" variant="ghost" onClick={() => { setDraft((d) => d || p.body); setPending((now) => now.filter((x) => x.clientId !== p.clientId)) }}>Edit</Button>
-              </div>
-            ) : <span className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Sending…</span>}
-          </div>
-        ))}
+          ))}
+          {pending.map((p) => (
+            <div key={p.clientId} className="flex flex-col items-end">
+              <p className="max-w-[88%] md:max-w-[70%] rounded-2xl px-3 py-2 whitespace-pre-wrap break-words text-white opacity-60" style={{ background: look.accent, fontSize: look.fontSize }}>
+                {p.body}{p.attachmentIds.length ? `${p.body ? '\n' : ''}📎 ${p.attachmentIds.length} file${p.attachmentIds.length > 1 ? 's' : ''}` : ''}
+              </p>
+              {p.failed ? (
+                <div className="flex items-center gap-2 mt-1 flex-wrap justify-end">
+                  <span role="alert" className="text-xs" style={{ color: 'var(--chip-red-fg)' }}>{p.failed}</span>
+                  <Button size="sm" variant="secondary" onClick={() => void transmit(p)}>Retry</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { if (p.body) setRestore({ text: p.body, n: Date.now() }); setPending((now) => now.filter((x) => x.clientId !== p.clientId)) }}>{p.body ? 'Edit' : 'Discard'}</Button>
+                </div>
+              ) : <span className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Sending…</span>}
+            </div>
+          ))}
+        </div>
+        {away && (
+          <button type="button" aria-label="Jump to latest" onClick={() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight }}
+            className="absolute bottom-3 right-3 w-11 h-11 rounded-full flex items-center justify-center text-white shadow-lg" style={{ background: look.accent }}>
+            <ArrowDown className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {detail?.canPost && (
-        <form className="flex items-end gap-2 p-3 border-t shrink-0" style={{ borderColor: 'var(--border)' }} onSubmit={(e) => { e.preventDefault(); submit() }}>
-          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MAX_BODY} rows={Math.min(5, draft.split('\n').length)}
-            aria-label="Message" placeholder={detail.kind === 'announcement' ? 'Write an announcement…' : 'Write a message…'}
-            onKeyDown={(e) => {
-              // Enter sends on a keyboard; on a phone it makes a new line.
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit() }
-            }}
-            className="flex-1 min-w-0 resize-none rounded-2xl px-4 py-3 text-base md:text-sm border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--indigo)]"
-            style={{ background: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--text-primary)' }} />
-          <Button type="submit" disabled={!draft.trim()} aria-label="Send" className="w-12 h-12 !px-0 rounded-full"><Send className="w-4 h-4" /></Button>
-        </form>
+        <Composer channelId={channelId} accent={look.accent} mentionable={detail.mentionable}
+          placeholder={detail.kind === 'announcement' ? 'Write an announcement…' : 'Write a message…'}
+          replyTo={replyTo} editing={editing} restore={restore} onCancelReply={() => setReplyTo(null)} onCancelEdit={() => setEditing(null)}
+          onSend={(m) => { atBottom.current = true; void transmit({ ...m, clientId: crypto.randomUUID(), failed: null }) }}
+          onSaveEdit={(id, body) => act(() => hubApi(`/api/hub/messages/${id}`, 'PATCH', { body }))} />
       )}
       {detail && !detail.canPost && (
         <p className="p-3 text-xs text-center border-t" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>Only people who publish announcements can post here. You can react.</p>

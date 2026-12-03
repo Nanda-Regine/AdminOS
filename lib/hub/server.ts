@@ -12,10 +12,11 @@ import { can } from '@/lib/auth/roleMatrix'
 import { pushToUsers } from '@/lib/notifications/push'
 import {
   CHANGES_PAGE, MAX_TEAM_SIZE, MESSAGE_PAGE,
-  canAddMembers, canDeleteMessage, canPost, canRead, canRemoveMember, canRename,
-  directKey, directPeer, historyFloor, isHubRole, nextOwner, pushRecipients, pushText, summariseReactions,
+  canAddMembers, canDeleteMessage, canEditMessage, canPin, canPost, canRead, canRemoveMember, canRename,
+  directKey, directPeer, historyFloor, isHubRole, isTyping, nextOwner, pushRecipients, pushText, summariseReactions,
   type ChannelKind, type MemberRole, type Membership,
 } from '@/lib/hub/rules'
+import { HUB_BUCKET, cleanFileName, sniffAttachment } from '@/lib/hub/files'
 
 export interface Caller {
   userId: string
@@ -30,6 +31,7 @@ export interface Person { userId: string; name: string; jobTitle: string | null 
 interface ChannelRow { id: string; kind: ChannelKind; name: string | null; direct_key: string | null }
 interface MemberRow {
   user_id: string; role: MemberRole; joined_at: string; left_at: string | null; muted: boolean
+  last_read_at: string | null; typing_at: string | null
 }
 
 const FORMER = 'Former colleague'
@@ -106,7 +108,7 @@ async function loadChannel(caller: Caller, channelId: string) {
   if (!channel) throw notFound('Chat not found')
   const row = unwrap(await supabaseAdmin
     .from('hub_members')
-    .select('user_id, role, joined_at, left_at, muted')
+    .select('user_id, role, joined_at, left_at, muted, last_read_at, typing_at')
     .eq('channel_id', channelId)
     .eq('tenant_id', caller.tenantId)
     .eq('user_id', caller.userId)
@@ -119,7 +121,7 @@ async function loadChannel(caller: Caller, channelId: string) {
 async function channelMembers(tenantId: string, channelId: string): Promise<MemberRow[]> {
   return (unwrap(await supabaseAdmin
     .from('hub_members')
-    .select('user_id, role, joined_at, left_at, muted')
+    .select('user_id, role, joined_at, left_at, muted, last_read_at, typing_at')
     .eq('tenant_id', tenantId)
     .eq('channel_id', channelId)
     .limit(1000)) ?? []) as MemberRow[]
@@ -195,12 +197,30 @@ export async function listChannels(caller: Caller) {
 
 export async function channelDetail(caller: Caller, channelId: string) {
   const { channel, membership, muted } = await loadChannel(caller, channelId)
-  const [members, people] = await Promise.all([
+  const floor = historyFloor(channel.kind, membership)
+  let pins = supabaseAdmin
+    .from('hub_messages')
+    .select(MESSAGE_COLUMNS)
+    .eq('tenant_id', caller.tenantId)
+    .eq('channel_id', channelId)
+    .not('pinned_at', 'is', null)
+    .is('deleted_at', null)
+  if (floor) pins = pins.gte('created_at', floor)
+  const [members, people, pinned] = await Promise.all([
     channel.kind === 'announcement' ? Promise.resolve([]) : channelMembers(caller.tenantId, channelId),
     hubPeople(caller.tenantId),
+    pins.order('pinned_at', { ascending: false }).limit(20),
   ])
   const nameOf = nameMap(people)
+  const pinnedRows = (unwrap(pinned) ?? []) as unknown as MessageRow[]
   return {
+    pinned: pinnedRows.map(present(caller, channel.kind, membership, nameOf, new Map())),
+    canPin: canPin(channel.kind, membership, mayBroadcast(caller)),
+    // Everyone who can be named with @ here.
+    mentionable: people
+      .filter((p) => p.userId !== caller.userId
+        && (channel.kind === 'announcement' || members.some((m) => m.user_id === p.userId && m.left_at === null)))
+      .map((p) => ({ userId: p.userId, name: p.name })),
     id: channel.id,
     kind: channel.kind,
     title: titleFor(channel.kind, channel.name, channel.direct_key, caller.userId, nameOf),
@@ -280,7 +300,7 @@ export async function createTeam(caller: Caller, name: string, memberIds: string
 export async function updateChannel(
   caller: Caller,
   channelId: string,
-  change: { read?: true; muted?: boolean; name?: string },
+  change: { read?: true; muted?: boolean; name?: string; typing?: boolean },
 ): Promise<{ renamed: boolean }> {
   const { channel, membership } = await loadChannel(caller, channelId)
   if (change.name !== undefined) {
@@ -294,6 +314,7 @@ export async function updateChannel(
   const mine: Record<string, unknown> = {}
   if (change.read) mine.last_read_at = now()
   if (change.muted !== undefined) mine.muted = change.muted
+  if (change.typing !== undefined) mine.typing_at = change.typing ? now() : null
   if (Object.keys(mine).length) {
     // Announcement readers get their row on first listing; create it if they
     // arrived straight from a notification.
@@ -358,12 +379,48 @@ export async function removeMember(caller: Caller, channelId: string, userId: st
 
 // ─── Messages ───────────────────────────────────────────────────────────────
 
-const MESSAGE_COLUMNS = 'id, sender_id, body, client_id, created_at, updated_at, deleted_at, hub_reactions(user_id, emoji, removed_at)'
+const MESSAGE_COLUMNS = 'id, sender_id, body, client_id, created_at, updated_at, deleted_at, edited_at, pinned_at, reply_to, mentions, '
+  + 'hub_reactions(user_id, emoji, removed_at), hub_attachments(id, name, mime, kind, size_bytes, duration_s, created_at, deleted_at)'
+
+interface AttachmentRow {
+  id: string; name: string; mime: string; kind: 'image' | 'audio' | 'file'
+  size_bytes: number; duration_s: number | null; created_at: string; deleted_at: string | null
+}
 
 interface MessageRow {
   id: string; sender_id: string; body: string; client_id: string
   created_at: string; updated_at: string; deleted_at: string | null
+  edited_at: string | null; pinned_at: string | null; reply_to: string | null; mentions: string[] | null
   hub_reactions: { user_id: string; emoji: string; removed_at: string | null }[] | null
+  hub_attachments: AttachmentRow[] | null
+}
+
+interface Quote { sender: string; body: string }
+
+const KIND_LABEL = { image: '📷 Photo', audio: '🎤 Voice note', file: '📎 File' } as const
+
+function summary(m: Pick<MessageRow, 'body' | 'deleted_at' | 'hub_attachments'>): string {
+  if (m.deleted_at) return 'Message deleted'
+  if (m.body) return m.body.slice(0, 160)
+  const first = m.hub_attachments?.[0]
+  return first ? KIND_LABEL[first.kind] : ''
+}
+
+/** The messages being replied to, limited to what this reader may see. */
+async function quotesFor(
+  caller: Caller, channelId: string, rows: MessageRow[], floor: string | null, nameOf: (id: string | null) => string,
+): Promise<Map<string, Quote>> {
+  const ids = [...new Set(rows.map((r) => r.reply_to).filter((id): id is string => id !== null))]
+  if (ids.length === 0) return new Map()
+  let q = supabaseAdmin
+    .from('hub_messages')
+    .select('id, sender_id, body, deleted_at, hub_attachments(kind)')
+    .eq('tenant_id', caller.tenantId)
+    .eq('channel_id', channelId)
+    .in('id', ids)
+  if (floor) q = q.gte('created_at', floor)
+  const found = (unwrap(await q) ?? []) as unknown as MessageRow[]
+  return new Map(found.map((m) => [m.id, { sender: nameOf(m.sender_id), body: summary(m) }]))
 }
 
 function present(
@@ -371,21 +428,47 @@ function present(
   kind: ChannelKind,
   membership: Membership | null,
   nameOf: (id: string | null) => string,
+  quotes: Map<string, Quote>,
 ) {
-  return (m: MessageRow) => ({
-    id: m.id,
-    clientId: m.client_id,
-    mine: m.sender_id === caller.userId,
-    sender: nameOf(m.sender_id),
-    // A deleted message keeps its place; its words never leave the server.
-    body: m.deleted_at ? '' : m.body,
-    deleted: m.deleted_at !== null,
-    createdAt: m.created_at,
-    reactions: m.deleted_at ? [] : summariseReactions(m.hub_reactions ?? [], caller.userId),
-    canDelete: !m.deleted_at && canDeleteMessage({
-      kind, membership, senderId: m.sender_id, userId: caller.userId, mayBroadcast: mayBroadcast(caller),
-    }),
-  })
+  return (m: MessageRow) => {
+    const gone = m.deleted_at !== null
+    const rights = { kind, membership, senderId: m.sender_id, userId: caller.userId, mayBroadcast: mayBroadcast(caller) }
+    return {
+      id: m.id,
+      clientId: m.client_id,
+      mine: m.sender_id === caller.userId,
+      sender: nameOf(m.sender_id),
+      // A deleted message keeps its place; its words and files never leave the server.
+      body: gone ? '' : m.body,
+      deleted: gone,
+      createdAt: m.created_at,
+      edited: !gone && m.edited_at !== null,
+      pinned: !gone && m.pinned_at !== null,
+      mentionsMe: !gone && (m.mentions ?? []).includes(caller.userId),
+      replyTo: gone || !m.reply_to
+        ? null
+        : { id: m.reply_to, ...(quotes.get(m.reply_to) ?? { sender: '', body: 'An earlier message' }) },
+      attachments: gone ? [] : (m.hub_attachments ?? [])
+        .filter((a) => a.deleted_at === null)
+        .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+        .map((a) => ({ id: a.id, name: a.name, mime: a.mime, kind: a.kind, size: a.size_bytes, duration: a.duration_s })),
+      reactions: gone ? [] : summariseReactions(m.hub_reactions ?? [], caller.userId),
+      canDelete: !gone && canDeleteMessage(rights),
+      canEdit: !gone && canEditMessage(rights),
+    }
+  }
+}
+
+/** Who is typing and how far each person has read. Not shared in announcements. */
+async function activity(caller: Caller, channelId: string, kind: ChannelKind, nameOf: (id: string | null) => string) {
+  if (kind === 'announcement') return { typing: [] as string[], reads: [] as { name: string; readAt: string }[] }
+  const others = (await channelMembers(caller.tenantId, channelId))
+    .filter((m) => m.left_at === null && m.user_id !== caller.userId)
+  const at = Date.now()
+  return {
+    typing: others.filter((m) => isTyping(m.typing_at, at)).map((m) => nameOf(m.user_id)),
+    reads: others.filter((m) => m.last_read_at !== null).map((m) => ({ name: nameOf(m.user_id), readAt: m.last_read_at as string })),
+  }
 }
 
 /**
@@ -400,7 +483,6 @@ export async function listMessages(caller: Caller, channelId: string, opts: { be
   const { channel, membership } = await loadChannel(caller, channelId)
   const floor = historyFloor(channel.kind, membership)
   const nameOf = nameMap(await hubPeople(caller.tenantId))
-  const shape = present(caller, channel.kind, membership, nameOf)
 
   let q = supabaseAdmin
     .from('hub_messages')
@@ -409,30 +491,43 @@ export async function listMessages(caller: Caller, channelId: string, opts: { be
     .eq('channel_id', channelId)
   if (floor) q = q.gte('created_at', floor)
 
-  const overlap = new Date(startedAt - 10_000).toISOString()
+  let rows: MessageRow[]
+  let cursor = new Date(startedAt - 10_000).toISOString()
+  let more = false
+  let hasOlder = false
   if (opts.since) {
-    const rows = (unwrap(await q.gte('updated_at', opts.since).order('updated_at').limit(CHANGES_PAGE)) ?? []) as unknown as MessageRow[]
-    const more = rows.length === CHANGES_PAGE
-    return { messages: rows.map(shape), cursor: more ? rows[rows.length - 1].updated_at : overlap, more, hasOlder: false }
+    rows = (unwrap(await q.gte('updated_at', opts.since).order('updated_at').limit(CHANGES_PAGE)) ?? []) as unknown as MessageRow[]
+    more = rows.length === CHANGES_PAGE
+    if (more) cursor = rows[rows.length - 1].updated_at
+  } else {
+    if (opts.before) q = q.lt('created_at', opts.before)
+    const page = (unwrap(await q.order('created_at', { ascending: false }).limit(MESSAGE_PAGE + 1)) ?? []) as unknown as MessageRow[]
+    hasOlder = page.length > MESSAGE_PAGE
+    rows = page.slice(0, MESSAGE_PAGE).reverse()
   }
-
-  if (opts.before) q = q.lt('created_at', opts.before)
-  const rows = (unwrap(await q.order('created_at', { ascending: false }).limit(MESSAGE_PAGE + 1)) ?? []) as unknown as MessageRow[]
+  const quotes = await quotesFor(caller, channelId, rows, floor, nameOf)
   return {
-    messages: rows.slice(0, MESSAGE_PAGE).reverse().map(shape),
-    cursor: overlap,
-    more: false,
-    hasOlder: rows.length > MESSAGE_PAGE,
+    messages: rows.map(present(caller, channel.kind, membership, nameOf, quotes)),
+    cursor, more, hasOlder,
+    ...(await activity(caller, channelId, channel.kind, nameOf)),
   }
 }
 
 export interface Delivery { recipients: string[]; title: string; body: string; channelId: string }
 
+export interface NewMessage {
+  body: string
+  clientId: string
+  replyTo?: string
+  mentions?: string[]
+  attachmentIds?: string[]
+}
+
 /**
  * Post a message. Safe to retry with the same clientId: the repeat returns the
  * original and notifies nobody. The caller sends `delivery` after responding.
  */
-export async function postMessage(caller: Caller, channelId: string, body: string, clientId: string) {
+export async function postMessage(caller: Caller, channelId: string, input: NewMessage) {
   const { channel, membership } = await loadChannel(caller, channelId)
   if (!canPost(channel.kind, membership, mayBroadcast(caller))) {
     throw new RouteError(403, 'Only people who publish announcements can post here.', 'forbidden')
@@ -443,25 +538,38 @@ export async function postMessage(caller: Caller, channelId: string, body: strin
     if (!people.some((p) => p.userId === peer)) throw conflict('This person no longer has access to staff chat.')
   }
   const nameOf = nameMap(people)
-  const shape = present(caller, channel.kind, membership, nameOf)
-
-  const made = await supabaseAdmin
-    .from('hub_messages')
-    .insert({ tenant_id: caller.tenantId, channel_id: channelId, sender_id: caller.userId, body, client_id: clientId })
-    .select(MESSAGE_COLUMNS)
-    .single()
-  if (made.error?.code === '23505') {
-    const first = unwrap(await supabaseAdmin
-      .from('hub_messages')
-      .select(MESSAGE_COLUMNS)
-      .eq('tenant_id', caller.tenantId)
-      .eq('channel_id', channelId)
-      .eq('sender_id', caller.userId)
-      .eq('client_id', clientId)
-      .maybeSingle(), { required: true }) as unknown as MessageRow
-    return { message: shape(first), delivery: null }
+  const floor = historyFloor(channel.kind, membership)
+  if (input.replyTo) {
+    const target = await loadMessage(caller, input.replyTo)
+    if (target.channel.id !== channelId) throw badRequest('You can only reply to a message in this chat.')
   }
-  const row = unwrap(made, { required: true }) as unknown as MessageRow
+  // Only people who can read the chat can be named in it.
+  const readers = new Set(channel.kind === 'announcement'
+    ? people.map((p) => p.userId)
+    : members.filter((m) => m.left_at === null).map((m) => m.user_id))
+  const mentions = [...new Set(input.mentions ?? [])].filter((id) => readers.has(id) && id !== caller.userId)
+
+  const made = await supabaseAdmin.rpc('hub_post_message', {
+    p_tenant: caller.tenantId, p_channel: channelId, p_sender: caller.userId,
+    p_body: input.body, p_client: input.clientId, p_reply_to: input.replyTo ?? null,
+    p_mentions: mentions, p_attachments: [...new Set(input.attachmentIds ?? [])],
+  })
+  const shape = async (row: MessageRow) =>
+    present(caller, channel.kind, membership, nameOf, await quotesFor(caller, channelId, [row], floor, nameOf))(row)
+  const mine = () => supabaseAdmin
+    .from('hub_messages')
+    .select(MESSAGE_COLUMNS)
+    .eq('tenant_id', caller.tenantId)
+    .eq('channel_id', channelId)
+    .eq('sender_id', caller.userId)
+    .eq('client_id', input.clientId)
+    .maybeSingle()
+
+  const repeat = made.error?.code === '23505'
+  if (made.error?.code === '23503') throw conflict('An attachment or reply is no longer available. Remove it and try again.')
+  if (made.error && !repeat) throw made.error
+  const row = unwrap(await mine(), { required: true }) as unknown as MessageRow
+  if (repeat) return { message: await shape(row), delivery: null }
 
   const delivery: Delivery = {
     channelId,
@@ -470,10 +578,14 @@ export async function postMessage(caller: Caller, channelId: string, body: strin
       senderId: caller.userId,
       hubUsers: people.map((p) => p.userId),
       members: members.map((m) => ({ userId: m.user_id, leftAt: m.left_at, muted: m.muted })),
+      mentions,
     }),
-    ...pushText(channel.kind, channel.name, nameOf(caller.userId), body),
+    ...pushText(channel.kind, channel.name, nameOf(caller.userId), summary(row)),
   }
-  return { message: shape(row), delivery }
+  // Sending ends "typing".
+  unwrap(await supabaseAdmin.from('hub_members').update({ typing_at: null })
+    .eq('tenant_id', caller.tenantId).eq('channel_id', channelId).eq('user_id', caller.userId))
+  return { message: await shape(row), delivery }
 }
 
 export async function deliver(tenantId: string, d: Delivery): Promise<void> {
@@ -485,7 +597,7 @@ async function loadMessage(caller: Caller, messageId: string) {
   assertHubUser(caller)
   const msg = unwrap(await supabaseAdmin
     .from('hub_messages')
-    .select('id, channel_id, sender_id, created_at, deleted_at')
+    .select('id, channel_id, sender_id, body, created_at, deleted_at')
     .eq('id', messageId)
     .eq('tenant_id', caller.tenantId)
     .maybeSingle(), { required: true, what: 'Message not found' })
@@ -516,6 +628,34 @@ export async function setReaction(caller: Caller, messageId: string, emoji: stri
     .eq('emoji', emoji))
 }
 
+/** Change your own words. The database keeps what was there before. */
+export async function editMessage(caller: Caller, messageId: string, body: string): Promise<void> {
+  const { msg, channel, membership } = await loadMessage(caller, messageId)
+  if (msg.deleted_at) throw conflict('That message was deleted.')
+  const allowed = canEditMessage({
+    kind: channel.kind, membership, senderId: msg.sender_id as string, userId: caller.userId, mayBroadcast: mayBroadcast(caller),
+  })
+  if (!allowed) throw new RouteError(403, 'You can only edit your own messages.', 'forbidden')
+  if (body === msg.body) return
+  unwrap(await supabaseAdmin
+    .from('hub_messages')
+    .update({ body })
+    .eq('id', messageId)
+    .eq('tenant_id', caller.tenantId)
+    .is('deleted_at', null))
+}
+
+export async function setPinned(caller: Caller, messageId: string, on: boolean): Promise<void> {
+  const { msg, channel, membership } = await loadMessage(caller, messageId)
+  if (msg.deleted_at) throw conflict('That message was deleted.')
+  if (!canPin(channel.kind, membership, mayBroadcast(caller))) throw new RouteError(403, 'You cannot pin messages here.', 'forbidden')
+  unwrap(await supabaseAdmin
+    .from('hub_messages')
+    .update({ pinned_at: on ? now() : null, pinned_by: on ? caller.userId : null })
+    .eq('id', messageId)
+    .eq('tenant_id', caller.tenantId))
+}
+
 export async function deleteMessage(caller: Caller, messageId: string): Promise<void> {
   const { msg, channel, membership } = await loadMessage(caller, messageId)
   const allowed = canDeleteMessage({
@@ -528,4 +668,74 @@ export async function deleteMessage(caller: Caller, messageId: string): Promise<
     .eq('id', messageId)
     .eq('tenant_id', caller.tenantId)
     .is('deleted_at', null))
+}
+
+// ─── Attachments ────────────────────────────────────────────────────────────
+
+/** Store a file against a chat. Nobody else sees it until a message claims it. */
+export async function addAttachment(caller: Caller, channelId: string, file: Blob, fileName: string, durationS: number | null) {
+  const { channel, membership } = await loadChannel(caller, channelId)
+  if (!canPost(channel.kind, membership, mayBroadcast(caller))) throw new RouteError(403, 'You cannot post in this chat.', 'forbidden')
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const type = sniffAttachment(bytes, fileName)
+  if (!type) throw badRequest('That kind of file cannot be sent. Photos, PDFs, Office files, text, CSV and voice notes are allowed.')
+  const path = `${caller.tenantId}/${channelId}/${crypto.randomUUID()}.${type.ext}`
+  const stored = await supabaseAdmin.storage.from(HUB_BUCKET).upload(path, bytes, { contentType: type.mime, upsert: false })
+  if (stored.error) throw stored.error
+  const row = unwrap(await supabaseAdmin
+    .from('hub_attachments')
+    .insert({
+      tenant_id: caller.tenantId, channel_id: channelId, uploaded_by: caller.userId, path,
+      name: cleanFileName(fileName, type.ext), mime: type.mime, kind: type.kind, size_bytes: bytes.length,
+      duration_s: type.kind === 'audio' ? durationS : null,
+    })
+    .select('id, name, mime, kind, size_bytes, duration_s')
+    .single(), { required: true })
+  return {
+    id: row.id as string, name: row.name as string, mime: row.mime as string,
+    kind: row.kind as 'image' | 'audio' | 'file', size: row.size_bytes as number, duration: row.duration_s as number | null,
+  }
+}
+
+/** A short-lived link, issued only after the same checks as reading the message. */
+export async function attachmentUrl(caller: Caller, attachmentId: string): Promise<string> {
+  assertHubUser(caller)
+  const gone = 'File not found'
+  const a = unwrap(await supabaseAdmin
+    .from('hub_attachments')
+    .select('channel_id, message_id, uploaded_by, path, name, kind')
+    .eq('id', attachmentId)
+    .eq('tenant_id', caller.tenantId)
+    .is('deleted_at', null)
+    .maybeSingle(), { required: true, what: gone })
+  if (a.message_id) {
+    const { msg } = await loadMessage(caller, a.message_id as string)
+    if (msg.deleted_at) throw notFound(gone)
+  } else {
+    if (a.uploaded_by !== caller.userId) throw notFound(gone)
+    await loadChannel(caller, a.channel_id as string)
+  }
+  const { data, error } = await supabaseAdmin.storage
+    .from(HUB_BUCKET)
+    .createSignedUrl(a.path as string, 300, a.kind === 'file' ? { download: a.name as string } : undefined)
+  if (error) throw notFound(gone)
+  return data.signedUrl
+}
+
+// ─── Search ─────────────────────────────────────────────────────────────────
+
+export async function searchMessages(caller: Caller, query: string, channelId?: string) {
+  assertHubUser(caller)
+  if (channelId) await loadChannel(caller, channelId)
+  const [found, list] = await Promise.all([
+    supabaseAdmin.rpc('hub_search', { p_tenant: caller.tenantId, p_user: caller.userId, p_query: query, p_channel: channelId ?? null }),
+    listChannels(caller),
+  ])
+  const rows = (unwrap(found) ?? []) as { id: string; channel_id: string; sender_id: string; body: string; created_at: string }[]
+  const nameOf = nameMap(await hubPeople(caller.tenantId))
+  const titles = new Map(list.channels.map((c) => [c.id, c.title]))
+  return rows.map((r) => ({
+    id: r.id, channelId: r.channel_id, chat: titles.get(r.channel_id) ?? 'Chat',
+    sender: nameOf(r.sender_id), body: r.body, createdAt: r.created_at,
+  }))
 }

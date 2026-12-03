@@ -9,21 +9,30 @@ export interface ChannelDetail {
   id: string; kind: ChannelKind; title: string; muted: boolean
   canPost: boolean; canAddMembers: boolean; canRemoveOthers: boolean; canLeave: boolean; canRename: boolean
   members: { userId: string; name: string; role: MemberRole; me: boolean }[]
+  pinned: Message[]; canPin: boolean; mentionable: { userId: string; name: string }[]
 }
 export interface Message {
   id: string; clientId: string; mine: boolean; sender: string; body: string; deleted: boolean
-  createdAt: string; reactions: ReactionSummary[]; canDelete: boolean
+  createdAt: string; reactions: ReactionSummary[]; canDelete: boolean; canEdit: boolean
+  edited: boolean; pinned: boolean; mentionsMe: boolean
+  replyTo: { id: string; sender: string; body: string } | null
+  attachments: Attachment[]
 }
-export interface MessagePage { messages: Message[]; cursor: string; more: boolean; hasOlder: boolean }
+export interface Attachment { id: string; name: string; mime: string; kind: 'image' | 'audio' | 'file'; size: number; duration: number | null }
+export interface Read { name: string; readAt: string }
+export interface MessagePage { messages: Message[]; cursor: string; more: boolean; hasOlder: boolean; typing: string[]; reads: Read[] }
+export interface SearchHit { id: string; channelId: string; chat: string; sender: string; body: string; createdAt: string }
+export const fileUrl = (attachmentId: string) => `/api/hub/attachments/${attachmentId}`
 export interface Person { userId: string; name: string; jobTitle: string | null }
 
 export async function hubApi<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
   let res: Response
+  const form = body instanceof FormData
   try {
     res = await fetch(url, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || form ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     })
   } catch {
     throw new Error('You appear to be offline. Check your connection and try again.')

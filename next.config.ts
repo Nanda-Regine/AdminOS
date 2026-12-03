@@ -61,7 +61,8 @@ const securityHeaders = [
   },
   {
     key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=(), payment=(self)',
+    // microphone=(self): voice notes in staff chat.
+    value: 'camera=(), microphone=(self), geolocation=(), payment=(self)',
   },
   {
     key: 'Content-Security-Policy',
@@ -71,7 +72,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https:",
-      "media-src 'self' blob:",
+      "media-src 'self' blob: https://*.supabase.co",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.anthropic.com https://graph.facebook.com https://api.resend.com https://*.sentry.io https://*.ingest.sentry.io https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
       "worker-src 'self' blob:",
       "frame-ancestors 'none'",
