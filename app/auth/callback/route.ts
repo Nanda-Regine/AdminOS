@@ -6,6 +6,7 @@ import { syncStatutoryCalendar } from '@/lib/compliance/sync'
 import { seedDefaultRoles, assignRole } from '@/lib/auth/permissions'
 import { Tenant } from '@/types/database'
 import { safeNextPath } from '@/lib/auth/safeNext'
+import { startOnboardingSequence } from '@/lib/onboarding/startSequence'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
         country: 'ZA',
         language_primary: 'en',
         timezone: 'Africa/Johannesburg',
-        settings: { owner_user_id: user.id, owner_email: user.email },
+        settings: { owner_user_id: user.id, owner_email: user.email, owner_name: fullName.split(' ')[0] || undefined },
         active: true,
       })
       .select()
@@ -96,6 +97,8 @@ export async function GET(request: Request) {
         action: 'tenant.created',
         metadata: { businessName, email: user.email, provider: user.app_metadata?.provider },
       })
+
+      await startOnboardingSequence(tenant.id)
 
       // New users go to onboarding
       return NextResponse.redirect(`${origin}/dashboard/onboarding`)

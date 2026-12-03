@@ -6,6 +6,7 @@ import { wellnessFanOut }               from '@/inngest/functions/wellnessFanOut
 import { dailyBriefEngine }             from '@/inngest/functions/dailyBrief'
 import { onboardingSequence }           from '@/inngest/functions/onboardingSequence'
 import { trialNudgeSequence }           from '@/inngest/functions/trialNudge'
+import { trialNudgeCron }               from '@/inngest/functions/trialNudgeCron'
 import { processQueueCron }             from '@/inngest/functions/processQueue'
 import { escalateConversationsCron }    from '@/inngest/functions/escalateConversations'
 import { healthScoreFunction }          from '@/inngest/functions/healthScore'
@@ -84,6 +85,7 @@ export const { GET, POST, PUT } = serve({
     fanOutHealthScoreCron,
     fanOutDebtRecoveryCron,
     trialExpiryCron,
+    trialNudgeCron,
     accountDeletionPurgeCron,
     sequencesCronFunction,
     licenseRemindersCronFunction,

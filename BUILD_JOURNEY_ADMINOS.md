@@ -3900,3 +3900,11 @@ Built on `launch/nia-brand`. CI on `launch/store-readiness`, `launch/privacy-pol
 - Fixed on the way: Email Studio sent the "Subject:" line inside the body; the welcome WhatsApp received an HTML-escaped name.
 
 **Open:** merge (deploys); send a real test email; confirm `support@adminos.co.za` receives mail; apply Supabase templates + Resend SMTP; **there is no password-reset page on web or mobile**, so the recovery template has no flow in the app yet; nothing emits `adminos/trial.expiring`, so the trial email never fires; rotating the Supabase service-role key invalidates old unsubscribe links.
+
+### Gaps closed the same evening
+- **`/api/inngest` was 401 on live** (login gate), so Inngest could not sync or run any job. Now public; the SDK verifies signatures. **Merging switches every background job on.** Sync the app in Inngest after deploy.
+- Onboarding emails had no trigger: both signup paths now send `adminos/subscription.activated` and store `owner_name`; a failed welcome WhatsApp no longer stops the emails.
+- Trial emails had no trigger: daily `trial-nudge-cron` (09:00 SAST), 7/3/1 days before the end.
+- Password reset: `/forgot-password` + `/reset-password`, sent through Resend (no Supabase mailer change); token is spent on submit, not on opening the link. Web login link; mobile alert opens the web page.
+- Real test email to the owner: delivered. `support@adminos.co.za` had no routing rule; added in Cloudflare (same destination as hello@), delivery confirmed.
+- Not tested end to end: reset flow and unsubscribe on a deployed build.

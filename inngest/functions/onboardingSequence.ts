@@ -44,15 +44,16 @@ export const onboardingSequence = inngest.createFunction(
     const ownerName  = (tenant?.settings as Record<string, string>)?.owner_name ?? 'there'
 
     // Immediate: Welcome WhatsApp
-    if (ownerPhone) {
+    if (ownerPhone && process.env.META_PHONE_NUMBER_ID) {
       await step.run('send-welcome-whatsapp', async () => {
+        // A WhatsApp failure must not stop the emails that follow.
         await sendWhatsAppTemplate(
           process.env.META_PHONE_NUMBER_ID!,
           ownerPhone,
           WHATSAPP_TEMPLATES.ONBOARDING_WELCOME,
           'en',   // Meta template language — NOT en_ZA (that code doesn't exist → send 404s)
           [{ type: 'body', parameters: [{ type: 'text', text: ownerName }] }]
-        )
+        ).catch((e) => console.error('[onboarding] welcome WhatsApp failed', tenant_id, e))
       })
     }
 

@@ -5,6 +5,14 @@ import { businessFrom, renderEmail } from '../lib/email/layout.ts'
 import { authEmails, businessEmail, setupGuideEmail, stripSubjectLine, trialNudgeEmail } from '../lib/email/templates.ts'
 import { signUnsubscribe, verifyUnsubscribe } from '../lib/email/unsubscribe.ts'
 import { sampleEmails } from '../lib/email/samples.ts'
+import { trialNudgeDay } from '../lib/billing/trialNudgeDays.ts'
+
+test('trial reminders fire 7, 3 and 1 days out, and on no other day', () => {
+  const now = Date.parse('2026-12-01T07:00:00Z')
+  const inDays = (d: number) => new Date(now + d * 86_400_000 - 3_600_000).toISOString()
+  assert.deepEqual([8, 7, 6, 4, 3, 2, 1, 0, -1].map((d) => trialNudgeDay(inDays(d), now)), [null, 7, null, null, 3, null, 1, null, null])
+  assert.equal(trialNudgeDay(null, now), null)
+})
 
 test('user text is escaped in HTML and left alone in plain text', () => {
   const e = businessEmail({ subject: 's', body: '<script>alert(1)</script> & "co"', business: { name: '<b>Evil</b>' } })

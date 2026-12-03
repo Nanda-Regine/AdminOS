@@ -95,6 +95,17 @@ export function businessEmail(o: {
   })
 }
 
+/** Sent by AdminOS itself (app/api/auth/password-reset), not by Supabase. */
+export function passwordResetEmail(url: string): Email {
+  return build('Reset your AdminOS password', {
+    preheader: 'Choose a new password.',
+    heading: 'Reset your password',
+    paragraphs: ['Tap the button to choose a new password. The link works once and expires soon.'],
+    cta: { label: 'Choose a new password', url },
+    note: IGNORE,
+  })
+}
+
 // ── Account mail, sent by Supabase Auth ─────────────────────────────────────
 // `{{ .ConfirmationURL }}` and friends are Supabase's own template variables.
 // scripts/build-auth-emails.mjs writes these to supabase/templates/.
