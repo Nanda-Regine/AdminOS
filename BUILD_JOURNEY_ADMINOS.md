@@ -3959,54 +3959,54 @@ This replaces the 21 August build list, the Session 16 queue, the 3 December han
 
 ### Owner decisions, 5 December
 - **WhatsApp is dropped.** This supersedes the Meta Tech Provider plan (7 October) and "parked as an optional later channel" (3 December). No Connect flow, templates or Reach over WhatsApp.
-- Merges to `main` approved. Production migrations were not covered.
+- **App-native:** everything in one app. Replace outside channels with in-app screens, staff chat and push; email or SMS only to reach people without the app.
+- Approved: merges to `main`, read-only counts on production, the Hub tools migration, switching background jobs on, switching WhatsApp sending off.
 
-### Shipping state
-- Email system, password reset and unsubscribe: merged with this entry. **Background jobs are still off**: `/api/inngest` stays behind the login wall, so scheduled jobs, welcome emails, trial emails and the account-deletion purge do not run.
-- The pre-merge data check was not done (reading production data was blocked by the session's permission check).
-- `feat/hub-complete` (attachments, voice notes, edit, pins, search, themes): pushed, not merged. Needs migration `20261204_hub_chat_tools.sql` applied first, and a new mobile build.
+### Released on 5 December (`main` = `d2f0dbf`)
+- Branded email system, password reset, unsubscribe, welcome and trial emails, privacy policy corrections.
+- WhatsApp sending off (`lib/whatsapp/enabled.ts`): sends throw, tenant sender returns none, owner alerts skip WhatsApp, debt recovery stops before any AI spend, cold-lead auto-send becomes drafts.
+- Unregistered because they only worked over WhatsApp: wellness fan-out, NPS, booking reminders, sequences, Reach campaign send.
+- Background jobs on: `/api/inngest` is public (the SDK verifies signatures) and Inngest registered the functions. Debt recovery concurrency capped at 5 (plan limit).
+- `notifyTenant` also pushes to the phones of permitted users (respects quiet hours and per-type opt-out). `payrollReminder`'s own push removed so it cannot send twice.
+- WhatsApp offers removed from the homepage, social images, manifest, privacy, terms, store listing and app screens. Past WhatsApp conversations are read-only in the app. Staff invites go by SMS or copied message.
+- Homepage changes for the owner to review: Reach add-on and the inbox and wellness agent cards removed, "6 agents" is now "4 agents", compared cost R15,000 is now R13,000.
+
+### Counts before switching jobs on
+17 tenants; 0 account-deletion requests; 0 active sequence enrolments; 4 pending `document_uploaded` queue rows (August and September); 26 open past-due invoices across 10 tenants; 0 tenants with their own WhatsApp line.
+
+### Checked
+- On the final release: CI and cf-build passed, Inngest sync returned 200, `/api/health` 200, no "WhatsApp" on the homepage.
+- Retry safety: `payrollReminder` has one step per tenant and a dedupe key; `streakChecker` and `impactSnapshot` send nothing. `impactSnapshot` still counts a missing `women_owned` column.
+
+### Not yet checked
+- No background job run has been watched, including the account-deletion purge and the first overdue-invoice alerts.
+- Password reset, unsubscribe, new signup, two-login staff chat (web and phone), push on a real device.
+- Mobile app changes: no build has been made.
+
+### Blocked
+- `feat/hub-complete` (`0b785f8`: attachments, voice notes, edit, pins, search, themes): CI green, not merged. Migration `20261204_hub_chat_tools.sql` is approved but not applied: `SUPABASE_ACCESS_TOKEN` in `.env.local` returns 401. Run it in the Supabase SQL editor, or replace the token.
+- Store builds: no `EXPO_TOKEN` secret in GitHub; no EAS build has run.
 
 ### Next, in order
-1. Switch background jobs on: list pending account deletions, past-due invoices, active sequence enrolments and queued workflows; disable WhatsApp sending; add `/api/inngest` to the public routes; sync in Inngest; watch the first runs.
-2. Check retry safety first: `impactSnapshot` and `streakChecker` have no `step.run`; confirm `payrollReminder` cannot send twice.
-3. Approve and apply the Hub tools migration, then merge `feat/hub-complete`.
-4. Live walk: password reset, unsubscribe, new signup, two-login staff chat (web and phone).
+1. Watch the first job runs in the Inngest dashboard.
+2. Apply the Hub tools migration, bring `main` into `feat/hub-complete`, CI, merge, deploy, sync Inngest. Then add microphone, voice notes and attachments to the privacy policy and store data-safety answers.
+3. First preview build (after the Hub merge), real-device test, screenshots.
+4. Finish the WhatsApp removal (below).
+5. Product gaps, client chat by secure link first.
 
-### WhatsApp removal (new work)
-- Disable sending in jobs and customer-facing paths (debt recovery, booking reminders, sequences, NPS, payslips, cold-lead nudges, wellness, onboarding, Reach), and give each an email, push or in-app route.
-- Remove WhatsApp promises from the homepage, pricing and plan limits ("WhatsApp numbers"), store listings, privacy policy and terms.
-- Decide the fate of the Reach add-on, inbound webhook and inbox channel. Existing message history is kept (soft delete only).
+### WhatsApp removal still to do
+- Wording: dashboard screens, `/demo`, onboarding, AI prompts, settings, sequences and Reach screens, plan limits. Billing and add-on catalogue not checked.
+- Screens for wellness check-ins, NPS, booking reminders, sequences, Reach and payslip send can still queue work nothing will run: replace with in-app, push or email, or remove.
+- Reach: retire or move to email is not yet decided (sending is disabled). Inbound webhook and inbox channel also undecided. Message history is kept.
 
 ### Needs the owner
-- Privacy policy: registered address, Information Regulator registration, provider regions and DPAs, Sentry consent; add staff chat and microphone use.
-- Stores: reviewer logins, Firebase and push credentials, screenshots, real-device test, Huawei verification, Nia trademark search.
+- Stores: add `EXPO_TOKEN`; `eas init` and EAS environment variables; Firebase `google-services.json` and FCM V1 key; reviewer logins (owner and staff on a test tenant); real-device test and screenshots; Play console (organisation account, so no 12-tester closed test); Huawei enterprise verification; Nia trademark search. Huawei push (HMS) and crash reporting are not built.
+- Privacy policy: registered address, Information Regulator registration, provider regions and DPAs, Sentry consent.
 - Supabase: approve auth email templates and Resend SMTP; upgrade from the free plan (last recorded) before paying tenants.
 
 ### Product gaps (last recorded; not all re-checked)
 - Hub: client chat by secure link, invoice and task cards, AI reply drafts, website widget.
-- Autonomy cockpit: decision queue with undo, owner push alerts, payments ledger, bank auto-match, predictive brief, job-health strip.
+- Autonomy cockpit: decision queue with undo, payments ledger, bank auto-match, predictive brief, job-health strip.
 - Business depth: job costing, asset register, purchase orders, client portal approve and pay, B-BBEE affidavit, formalisation screen, POPIA export per contact, payment links (needs legal advice).
 - Quality: write routes without audit, empty states, unpaged lists, routes with no screen (public booking, loyalty, goals, projects).
 - Slow connections: offline page, landing page weight, first dashboard load.
-
-### Update, 5 December (second release): WhatsApp sending off, background jobs on
-Owner approved the data counts, the jobs, the Hub migration and merges.
-- Counts before switching on: 17 tenants; 0 account-deletion requests; 0 active sequence enrolments; 4 pending `document_uploaded` queue rows (August and September); 26 open past-due invoices across 10 tenants; 0 tenants with their own WhatsApp line.
-- `lib/whatsapp/enabled.ts` is `false`: every send throws, tenant sender returns none, owner alerts skip WhatsApp, debt recovery stops before any AI spend, cold-lead auto-send becomes drafts.
-- Unregistered (WhatsApp-only): wellness fan-out, NPS, booking reminders, sequences, Reach. Their screens still exist and can queue work nothing will run: remove or replace them next.
-- `/api/inngest` is public again.
-- Retry check: `payrollReminder` has one step per tenant and a dedupe key; `streakChecker` and `impactSnapshot` send nothing, so a rerun is harmless. `impactSnapshot` still counts a missing `women_owned` column.
-- This supersedes "Next, in order" items 1 and 2 above.
-
-
-### Update, 5 December (third release): app-native wording, owner push, store copy
-- Owner direction: everything in one app, nothing handed to an outside chat service.
-- Homepage, manifest, terms, privacy, store listing and app screens no longer offer WhatsApp. Reach add-on, inbox and wellness agent cards removed from the homepage. Past WhatsApp conversations are read-only in the app. Staff invites go by SMS or copied message.
-- `notifyTenant` now pushes to the phones of permitted users (respects quiet hours and per-type opt-out).
-- Still mentioning WhatsApp: dashboard screens, `/demo`, onboarding wording, AI prompts, settings, sequences and Reach screens, plan limits.
-- Store submission still needs: Firebase and push credentials, reviewer logins, screenshots from a real device, store account verification, a first EAS build (none has run).
-
-### Where things stand, end of 5 December
-- Live on `main`: email system, password reset, privacy corrections, WhatsApp sending off, background jobs registered with Inngest (watch the first runs), phone alerts, WhatsApp offers removed from public pages.
-- `feat/hub-complete`: `main` merged in, CI green. **Blocked on its migration** `20261204_hub_chat_tools.sql`: `SUPABASE_ACCESS_TOKEN` in `.env.local` returns 401. Apply it in the SQL editor or with a new token, then merge.
-- No EAS build has run yet. A store build should follow the Hub merge.
