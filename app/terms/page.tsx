@@ -43,8 +43,8 @@ export default function TermsPage() {
           <section aria-labelledby="services">
             <h2 id="services" className="text-2xl font-bold text-white mb-4">1. The Service</h2>
             <p className="text-sm leading-relaxed">
-              AdminOS provides a cloud-based business operating system comprising AI-powered agents for WhatsApp
-              inbox management, debt recovery automation, staff wellness check-ins, document intelligence, and
+              AdminOS provides a cloud-based business operating system comprising AI-powered tools for business administration, staff chat,
+              overdue invoice tracking, document intelligence, and
               daily business analytics. The platform is available as a monthly subscription via adminos.co.za.
             </p>
           </section>
@@ -97,7 +97,7 @@ export default function TermsPage() {
             <h2 id="acceptable-use" className="text-2xl font-bold text-white mb-4">4. Acceptable Use</h2>
             <p className="text-sm mb-3">You agree not to use AdminOS to:</p>
             <ul className="text-sm list-disc pl-5 space-y-2">
-              <li>Send unsolicited commercial communications (spam) via WhatsApp</li>
+              <li>Send unsolicited commercial communications (spam) through the platform</li>
               <li>Transmit unlawful, harassing, defamatory, or fraudulent content</li>
               <li>Attempt to reverse-engineer, decompile, or circumvent any security measures</li>
               <li>Use the platform in a way that exceeds your subscription tier&apos;s limits</li>
@@ -144,8 +144,8 @@ export default function TermsPage() {
             <p className="text-sm">
               Our collection and use of personal information is governed by our{' '}
               <Link href="/privacy" className="text-emerald-400 hover:underline">Privacy Policy</Link>,
-              which forms part of these Terms. As a Customer, you are an &quot;operator&quot; under POPIA
-              processing the personal information of your clients and staff through our platform.
+              which forms part of these Terms. As a Customer, you are the &quot;responsible party&quot; under POPIA
+              for the personal information of your clients and staff, and we process it for you as your operator.
               You are responsible for having a lawful basis for processing that personal information.
             </p>
           </section>
@@ -165,7 +165,7 @@ export default function TermsPage() {
             </div>
             <p className="text-sm text-gray-500 mt-4">
               Downtime due to scheduled maintenance, load shedding beyond our control, or third-party
-              service failures (Meta WhatsApp API, Supabase, Anthropic) does not count against uptime targets.
+              service failures (Cloudflare, Supabase, Anthropic) does not count against uptime targets.
             </p>
           </section>
 

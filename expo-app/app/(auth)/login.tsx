@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import { Button, Field } from '@/components/ui'
-import { SUPPORT_EMAIL, WEB_SIGNUP_URL, PRIVACY_URL } from '@/lib/config'
+import { API_URL, WEB_SIGNUP_URL, PRIVACY_URL } from '@/lib/config'
 
 const STAFF_DOMAIN = 'staff.adminos.co.za'
 
@@ -41,10 +41,10 @@ export default function LoginScreen() {
   function forgot() {
     Alert.alert(
       'Forgot your password?',
-      'Employees: ask your employer to send you a new app code — entering it lets you choose a new password.\n\nBusiness owners: email us from your account’s address and we’ll help you back in.',
+      'Employees without an email login: ask your employer to send you a new app code — entering it lets you choose a new password.\n\nEveryone else: we can email you a reset link.',
       [
         { text: 'I have a new code', onPress: () => router.push('/invite') },
-        { text: 'Email support', onPress: () => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=AdminOS%20password%20help`) },
+        { text: 'Email me a link', onPress: () => Linking.openURL(`${API_URL}/forgot-password`) },
         { text: 'Close', style: 'cancel' },
       ],
     )

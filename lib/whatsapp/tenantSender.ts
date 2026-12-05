@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendWhatsAppMessage } from '@/lib/whatsapp/send'
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 
 /**
  * Customer-facing WhatsApp goes out AS THE BUSINESS: from the tenant's own
@@ -13,6 +14,7 @@ import { sendWhatsAppMessage } from '@/lib/whatsapp/send'
  * customers, which is what this is for.
  */
 export async function tenantPhoneNumberId(tenantId: string): Promise<string | null> {
+  if (!WHATSAPP_ENABLED) return null
   const { data } = await supabaseAdmin.from('tenants').select('meta_phone_number_id').eq('id', tenantId).maybeSingle()
   return (data?.meta_phone_number_id as string | null) ?? process.env.META_PHONE_NUMBER_ID ?? null
 }

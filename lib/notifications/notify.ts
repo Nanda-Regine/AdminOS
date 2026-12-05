@@ -15,8 +15,10 @@
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendWhatsApp } from '@/lib/whatsapp/send'
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
 import { whatsappAllowed, isQuietNow } from '@/lib/notifications/delivery'
+import { pushToUsers, usersWithPermission } from '@/lib/notifications/push'
 
 export interface NotifyInput {
   tenantId: string
@@ -71,21 +73,34 @@ export async function notify(input: NotifyInput): Promise<boolean> {
   }
 }
 
-/** Owner-facing alert: in-app (tenant-level) + WhatsApp to the owner's notify phone if set. */
+/** Owner-facing alert: in-app (tenant-level) + a push to the phones of the people who can act on it. */
 export async function notifyTenant(
   tenantId: string,
   n: { type: string; title: string; body: string; actionUrl?: string; data?: Record<string, unknown>; dedupeKey?: string; dedupeHours?: number; whatsapp?: boolean },
 ): Promise<boolean> {
+  // One settings read covers the phone AND the owner's delivery controls: the
+  // per-type opt-out and quiet hours gate both push and the WhatsApp mirror.
+  // The in-app bell below is always written regardless.
+  const settings = await tenantSettings(tenantId)
   let whatsapp: NotifyInput['whatsapp']
   if (n.whatsapp) {
-    // One settings read covers the phone AND the owner's delivery controls:
-    // a per-type WhatsApp opt-out and quiet hours both gate the mirror. The
-    // in-app bell below is always written regardless.
-    const settings = await tenantSettings(tenantId)
     const phone = ownerPhoneFrom(settings)
     if (phone && whatsappAllowed(settings, n.type)) whatsapp = { to: phone, text: `${n.title}\n${n.body}` }
   }
-  return notify({ tenantId, userId: null, type: n.type, title: n.title, body: n.body, actionUrl: n.actionUrl, data: n.data, dedupeKey: n.dedupeKey, dedupeHours: n.dedupeHours, whatsapp })
+  const written = await notify({ tenantId, userId: null, type: n.type, title: n.title, body: n.body, actionUrl: n.actionUrl, data: n.data, dedupeKey: n.dedupeKey, dedupeHours: n.dedupeHours, whatsapp })
+  // Only for a newly written alert, so a deduped repeat never buzzes a phone.
+  if (written && whatsappAllowed(settings, n.type)) {
+    const users = await usersWithPermission(tenantId, alertPermission(n.type))
+    await pushToUsers(tenantId, users, { title: n.title, body: n.body, route: '/notifications' })
+  }
+  return written
+}
+
+/** Who a tenant-level alert is for. Money and pay details stay with those allowed to see them. */
+function alertPermission(type: string): string {
+  if (type.startsWith('payroll')) return 'view_payroll'
+  if (type.startsWith('recovery')) return 'view_financials'
+  return 'view_analytics'
 }
 
 /** Customer-facing WhatsApp (booking reminder, payment thanks…) to the contact's own phone. */
@@ -120,7 +135,7 @@ export async function notifyContact(
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 function isSendableWhatsApp(): boolean {
-  return Boolean(process.env.META_PHONE_NUMBER_ID && process.env.META_WHATSAPP_ACCESS_TOKEN)
+  return Boolean(WHATSAPP_ENABLED && process.env.META_PHONE_NUMBER_ID && process.env.META_WHATSAPP_ACCESS_TOKEN)
 }
 
 async function tenantSettings(tenantId: string): Promise<Record<string, unknown>> {

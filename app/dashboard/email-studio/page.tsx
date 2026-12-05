@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import Link from 'next/link'
 import { PenLine, Send, Save, RefreshCw, FileText, Trash2, ChevronDown, Mail } from 'lucide-react'
 import { TopBar } from '@/components/dashboard/TopBar'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -192,6 +193,9 @@ export default function EmailStudioPage() {
       <TopBar title="Pen — Email Studio" subtitle="AI-powered professional emails" actions={viewToggle} />
 
       <div className="p-4 md:p-6">
+        <Link href="/dashboard/email-studio/preview" className="inline-flex min-h-[44px] items-center text-sm text-[var(--indigo-light)]">
+          See how your emails will look →
+        </Link>
         {view === 'compose' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left: Form */}

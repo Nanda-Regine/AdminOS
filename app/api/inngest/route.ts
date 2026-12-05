@@ -2,10 +2,10 @@ import { serve } from 'inngest/next'
 import { inngest } from '@/inngest/client'
 import { debtRecoveryEngine }           from '@/inngest/functions/debtRecovery'
 import { docIntelligencePipeline }      from '@/inngest/functions/docIntelligence'
-import { wellnessFanOut }               from '@/inngest/functions/wellnessFanOut'
 import { dailyBriefEngine }             from '@/inngest/functions/dailyBrief'
 import { onboardingSequence }           from '@/inngest/functions/onboardingSequence'
 import { trialNudgeSequence }           from '@/inngest/functions/trialNudge'
+import { trialNudgeCron }               from '@/inngest/functions/trialNudgeCron'
 import { processQueueCron }             from '@/inngest/functions/processQueue'
 import { escalateConversationsCron }    from '@/inngest/functions/escalateConversations'
 import { healthScoreFunction }          from '@/inngest/functions/healthScore'
@@ -13,7 +13,6 @@ import { payrollReminderCron }          from '@/inngest/functions/payrollReminde
 import { impactSnapshotFunction }       from '@/inngest/functions/impactSnapshot'
 import { streakCheckerFunction, onLessonCompleted } from '@/inngest/functions/streakChecker'
 import { valuationSnapshotFunction, onValuationRequested } from '@/inngest/functions/valuationSnapshot'
-import { npsReminderFunction, onNPSSurveySent }           from '@/inngest/functions/npsReminder'
 import { onBoardPackRequested, boardPackMonthlyCron }      from '@/inngest/functions/boardPack'
 import { payslipDistributionFunction }                     from '@/inngest/functions/payslipDistribution'
 import { contextualTriggerFunction }                       from '@/inngest/functions/contextualTrigger'
@@ -21,16 +20,12 @@ import { formalizationNudgeFunction }                      from '@/inngest/funct
 import { achievementCheckerFunction }                      from '@/inngest/functions/achievementChecker'
 import { cashflowForecastFunction }                        from '@/inngest/functions/cashflowForecast'
 import { loyaltyExpiryFunction }                           from '@/inngest/functions/loyaltyExpiry'
-import { bookingReminderFunction }                         from '@/inngest/functions/bookingReminder'
 import { sopAcknowledgementFunction }                      from '@/inngest/functions/sopAcknowledgement'
 import { socialSyncFunction }                              from '@/inngest/functions/socialSync'
 import { benchmarkCalculateFunction }                      from '@/inngest/functions/benchmarkCalculate'
 import { fanOutBriefCron }                                 from '@/inngest/functions/fanOutBrief'
-import { fanOutWellnessCron }                              from '@/inngest/functions/fanOutWellness'
 import { fanOutHealthScoreCron }                           from '@/inngest/functions/fanOutHealthScore'
 import { fanOutDebtRecoveryCron }                          from '@/inngest/functions/fanOutDebtRecovery'
-import { sequencesCronFunction }                           from '@/inngest/functions/sequencesCron'
-import { reachCampaignSendFunction }                       from '@/inngest/functions/reachCampaignSend'
 import { licenseRemindersCronFunction }                    from '@/inngest/functions/licenseRemindersCron'
 import { complianceCalendarRollFunction }                   from '@/inngest/functions/complianceCalendarRoll'
 import { signalRefreshCron, signalRefreshEngine }          from '@/inngest/functions/signalRefresh'
@@ -41,6 +36,10 @@ import { coldLeadNudgeCron, coldLeadNudgeEngine }           from '@/inngest/func
 import { approvalReminderCron, approvalReminderEngine }     from '@/inngest/functions/peopleApprovals'
 import { deadlineAlertCron, deadlineAlertEngine }           from '@/inngest/functions/governanceDeadlines'
 
+// Not registered since WhatsApp was dropped (5 December 2026), because they can
+// only send over it: wellness check-ins, NPS surveys, booking reminders,
+// sequences and Reach. Register again once each has another channel.
+
 export const { GET, POST, PUT } = serve({
   client: inngest,
   functions: [
@@ -50,7 +49,6 @@ export const { GET, POST, PUT } = serve({
     // Event-driven functions
     debtRecoveryEngine,
     docIntelligencePipeline,
-    wellnessFanOut,
     dailyBriefEngine,
     onboardingSequence,
     trialNudgeSequence,
@@ -61,8 +59,6 @@ export const { GET, POST, PUT } = serve({
     onLessonCompleted,
     valuationSnapshotFunction,
     onValuationRequested,
-    npsReminderFunction,
-    onNPSSurveySent,
     onBoardPackRequested,
     boardPackMonthlyCron,
     payslipDistributionFunction,
@@ -71,21 +67,18 @@ export const { GET, POST, PUT } = serve({
     achievementCheckerFunction,
     cashflowForecastFunction,
     loyaltyExpiryFunction,
-    bookingReminderFunction,
     sopAcknowledgementFunction,
     socialSyncFunction,
-    reachCampaignSendFunction,
     // Scheduled crons (all managed by Inngest — no Vercel crons needed)
     processQueueCron,
     escalateConversationsCron,
     benchmarkCalculateFunction,
     fanOutBriefCron,
-    fanOutWellnessCron,
     fanOutHealthScoreCron,
     fanOutDebtRecoveryCron,
     trialExpiryCron,
+    trialNudgeCron,
     accountDeletionPurgeCron,
-    sequencesCronFunction,
     licenseRemindersCronFunction,
     complianceCalendarRollFunction,
     // Autonomy-gated alert crons (the remaining tenant_autonomy_config decisions)

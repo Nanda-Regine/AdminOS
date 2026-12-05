@@ -67,7 +67,7 @@ export default function InviteScreen() {
             <Text accessibilityRole="header" className="text-white text-2xl font-bold">Join your team</Text>
           </View>
           <Text className="text-slate-400 leading-5">
-            Enter the code your employer sent you on WhatsApp, then choose a password. If you already have a login,
+            Enter the code your employer sent you, then choose a password. If you already have a login,
             the code resets your password.
           </Text>
 

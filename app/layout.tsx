@@ -16,7 +16,7 @@ const geistSans = Geist({
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://adminos.co.za'
 const APP_NAME = 'AdminOS'
 const APP_DESCRIPTION =
-  'AI-powered business operating system for South African SMEs, trades, agencies, NGOs and schools. Automate WhatsApp, debt recovery, payroll and your SARS compliance calendar, and get daily AI business briefs. Built for Africa.'
+  'AI-powered business operating system for South African SMEs, trades, agencies, NGOs and schools. Invoicing, staff chat, payroll, debt tracking and your SARS compliance calendar in one app, with daily AI business briefs. Built for Africa.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     'CRM software South Africa',
     'business management software South Africa',
     'debt collection software South Africa',
-    'WhatsApp business automation South Africa',
+    'small business app South Africa',
     'stokvel management app',
     'point of sale small business South Africa',
     'SME software South Africa',

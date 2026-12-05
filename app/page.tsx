@@ -6,16 +6,14 @@ export const metadata: Metadata = {
   // Title leads with the highest-intent SA search terms, then the brand.
   title: 'Invoicing, Payroll & Business Software for South African SMEs | AdminOS',
   description:
-    'AdminOS is all-in-one business software for South African small businesses — invoicing, automated debt recovery, payroll (PAYE/UIF/SDL), staff, bookings, compliance and 6 AI agents, WhatsApp-native. Built for SA. From R349/month. Start a 14-day free trial.',
+    'AdminOS is all-in-one business software for South African small businesses — invoicing, automated debt recovery, payroll (PAYE/UIF/SDL), staff, bookings, compliance and AI assistance. Built for SA. From R349/month. Start a 14-day free trial.',
   alternates: { canonical: 'https://adminos.co.za' },
 }
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
 const replacements = [
-  { tool: 'WhatsApp Business Manager',  cost: 'R1,200', agent: 'Alex · Inbox Agent' },
   { tool: 'Debt collection service',    cost: 'R2,500', agent: 'Chase · Debt Recovery' },
-  { tool: 'HR & wellness software',     cost: 'R800',   agent: 'Care · Wellness Agent' },
   { tool: 'Payroll bureau fees',        cost: 'R1,800', agent: 'Payroll Module (built-in)' },
   { tool: 'Business analyst / reports', cost: 'R4,000', agent: 'Insight · Daily Brief' },
   { tool: 'Document processing',        cost: 'R1,200', agent: 'Doc · Document AI' },
@@ -37,19 +35,6 @@ const addons = [
     desc: 'An AI voice agent (via Twilio) answers your calls, takes messages, and transfers to the right person — so no lead ever rings out.',
     bullets: ['Answers inbound calls', 'Takes messages + call summaries', 'Transfers to staff', 'Every call logged in your inbox'],
     price: 'R349/mo',
-  },
-  {
-    icon: '📣',
-    name: 'Reach',
-    tag: 'WhatsApp Broadcasts',
-    tagColor: '#34d399',
-    tagBg: 'rgba(52,211,153,.1)',
-    tagBorder: 'rgba(52,211,153,.25)',
-    cardBg: 'rgba(52,211,153,.04)',
-    cardBorder: 'rgba(52,211,153,.18)',
-    desc: 'Broadcast campaigns to your contacts on WhatsApp — filter your audience, send, and track delivery and reads.',
-    bullets: ['Segment your contacts', 'Send WhatsApp broadcasts', 'Delivery + read tracking', 'Reusable templates'],
-    price: 'R199/mo',
   },
   {
     icon: '🔗',
@@ -84,7 +69,7 @@ const pricingPlans = [
     name: 'Solo',
     price: 'R349',
     sub: '1 person · 100 conversations/mo',
-    features: ['1 WhatsApp number', '100 AI conversations/month', 'Inbox + Debt Recovery agents', 'Daily business brief', 'POPIA compliance centre', 'Email support'],
+    features: ['100 AI conversations/month', 'Overdue invoice tracking + drafted reminders', 'Daily business brief', 'POPIA compliance centre', 'Email support'],
     highlight: false,
     cta: 'Start free trial',
     href: '/signup',
@@ -94,7 +79,7 @@ const pricingPlans = [
     price: 'R899',
     sub: 'Up to 5 staff · 500 conversations/mo',
     badge: 'MOST POPULAR',
-    features: ['1 WhatsApp number', '500 AI conversations/month', 'All 6 AI agents', 'Employee OS (clock-in, shifts, leave)', 'Business Academy access', 'Document intelligence', 'Priority support'],
+    features: ['500 AI conversations/month', 'Staff chat', 'Employee OS (clock-in, shifts, leave)', 'Business Academy access', 'Document intelligence', 'Priority support'],
     highlight: true,
     cta: 'Start free trial',
     href: '/signup',
@@ -103,7 +88,7 @@ const pricingPlans = [
     name: 'Operate',
     price: 'R1,999',
     sub: 'Up to 20 staff · 2,000 conversations/mo',
-    features: ['2 WhatsApp numbers', '2,000 AI conversations/month', 'Full operations suite (tasks, SOPs, inventory)', 'Payroll + PAYE/UIF/SDL', 'Compliance calendar', 'Business health score + daily brief', 'Dedicated support'],
+    features: ['2,000 AI conversations/month', 'Full operations suite (tasks, SOPs, inventory)', 'Payroll + PAYE/UIF/SDL', 'Compliance calendar', 'Business health score + daily brief', 'Dedicated support'],
     highlight: false,
     cta: 'Start free trial',
     href: '/signup',
@@ -112,7 +97,7 @@ const pricingPlans = [
     name: 'Scale',
     price: 'R3,999',
     sub: 'Up to 100 staff · Unlimited conversations',
-    features: ['3 WhatsApp numbers', 'Unlimited AI conversations', 'Business valuation engine', 'Exit readiness score', 'Multi-location branches', 'Board pack generation', 'SLA guarantee'],
+    features: ['Unlimited AI conversations', 'Business valuation engine', 'Exit readiness score', 'Multi-location branches', 'Board pack generation', 'SLA guarantee'],
     highlight: false,
     cta: 'Book a demo',
     href: 'https://cal.com/nanda/adminos-demo',
@@ -120,16 +105,15 @@ const pricingPlans = [
 ]
 
 const faqs = [
-  { q: "We already use WhatsApp Business. Why do we need AdminOS?", a: "WhatsApp Business is a messaging tool. AdminOS adds 6 AI agents that respond, recover debt, check in on staff, process documents, brief you every morning, and generate content — automatically. It uses WhatsApp as the channel, not the tool." },
+  { q: "We already run our business on chat apps and spreadsheets. Why AdminOS?", a: "AdminOS keeps invoices, staff, payroll, compliance and staff chat in one place, with AI that drafts reminders and briefs you each morning." },
   { q: "We're not a tech company. Is this hard to set up?", a: "Our 15-minute onboarding wizard walks you through everything. No coding. No IT support needed. Most businesses are live within the same day." },
   { q: "What happens to our data?", a: "Your data stays yours. We comply with POPIA. You can export everything at any time. We use bank-grade encryption and row-level security on all business communications." },
   { q: "Does it integrate with our existing accounting software?", a: "AdminOS includes a built-in payroll engine (PAYE/UIF/SDL) and cash flow forecasting. Xero sync is on the integrations roadmap. You can also export payroll runs and financial summaries in standard formats." },
   { q: "Is there a lock-in contract?", a: "No lock-in contracts. Monthly billing, cancel anytime. Scale and Partner clients can negotiate annual contracts at a 15% discount." },
-  { q: "How does load-shedding affect AdminOS?", a: "AdminOS is a PWA with offline capability. Queued actions retry automatically when connectivity returns. Your WhatsApp bot stays live on Meta's infrastructure (WhatsApp Cloud API) even during outages." },
+  { q: "How does load-shedding affect AdminOS?", a: "AdminOS is a PWA with offline capability. Queued actions retry automatically when connectivity returns. The staff app saves clock-ins offline and sends them with the correct time." },
 ]
 
 const stats = [
-  { value: '< 3s',   label: 'WhatsApp response time' },
   { value: 'R349',   label: 'Starting price per month' },
   { value: '15 min', label: 'Time to go live' },
   { value: '4',      label: 'SA languages supported' },
@@ -162,11 +146,11 @@ const jsonLd = {
       operatingSystem: 'Web, Android, iOS',
       url: 'https://adminos.co.za',
       inLanguage: ['en-ZA', 'af', 'zu', 'xh'],
-      description: 'Complete business operating system for South African SMEs — invoicing, debt recovery, payroll (PAYE/UIF/SDL), staff, compliance, bookings and 6 AI agents, WhatsApp-native. From R349/month.',
+      description: 'Complete business operating system for South African SMEs — invoicing, debt recovery, payroll (PAYE/UIF/SDL), staff, compliance, bookings and AI assistance. From R349/month.',
       featureList: [
         'Invoicing & automated debt recovery',
         'Payroll (PAYE, UIF, SDL) & payslips',
-        'WhatsApp automation & AI agents',
+        'AI assistance and staff chat',
         'Staff / HR (Employee OS)',
         'Bookings, quotes & contracts',
         'Compliance calendar & POPIA tools',
@@ -591,7 +575,7 @@ export default function HomePage() {
                 </h1>
 
                 <p className="fu" style={{ animationDelay: '.3s', fontSize: 18, lineHeight: 1.65, color: 'var(--dim)', marginBottom: 10, maxWidth: 490 }}>
-                  Invoices, payroll, staff, contracts, bookings, documents and compliance dates — organised in one place, with AI that drafts the admin so you can check it and move on. From R349/month.
+                  Invoices, payroll, staff, contracts, bookings, documents and compliance dates — organised in one place, with staff chat built in, and AI that drafts the admin so you can check it and move on. From R349/month.
                 </p>
 
                 <p className="fu" style={{ animationDelay: '.35s', fontSize: 14, color: 'var(--orange)', fontWeight: 700, marginBottom: 32 }}>
@@ -623,7 +607,7 @@ export default function HomePage() {
                     <div style={{ background: '#0A0F2C', padding: '10px 14px 12px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid rgba(249,115,22,.15)' }}>
                       <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13 }}>A</div>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-.2px' }}>Alex · AdminOS</div>
+                        <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-.2px' }}>AdminOS</div>
                         <div style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', display: 'flex', alignItems: 'center', gap: 4 }}>
                           <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--teal)', display: 'inline-block' }} />Online
                         </div>
@@ -648,14 +632,14 @@ export default function HomePage() {
                       </div>
 
                       <div className="chat-row-out cm2">
-                        <div className="chat-bubble-out">On it — Chase agent activated. Escalation if no response in 3 days. 📋
+                        <div className="chat-bubble-out">I’ve drafted a polite reminder for you to send. 📋
                           <div style={{ fontSize: 10, color: 'rgba(255,255,255,.65)', marginTop: 3, textAlign: 'right' }}>09:14 ✓✓</div>
                         </div>
                       </div>
 
                       <div className="cm3" style={{ textAlign: 'center' }}>
                         <span style={{ background: 'var(--orange-dim)', border: '1px solid var(--orange-border)', borderRadius: 100, padding: '4px 12px', fontSize: 10, color: 'var(--orange)' }}>
-                          ✓ Invoice R8,400 · Chase escalation queued
+                          ✓ Invoice R8,400 · reminder ready
                         </span>
                       </div>
                     </div>
@@ -670,7 +654,7 @@ export default function HomePage() {
             <div className="max-w-4xl mx-auto" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}>
               <div>
                 <p style={{ fontWeight: 700, fontSize: 16, letterSpacing: '-.3px' }}>See AdminOS in action — no account needed</p>
-                <p style={{ fontSize: 13, color: 'var(--dim)', marginTop: 2 }}>Explore all 6 agents with a fake SA business. Scripted real-world scenarios.</p>
+                <p style={{ fontSize: 13, color: 'var(--dim)', marginTop: 2 }}>Explore AdminOS with a fake SA business. Scripted scenarios.</p>
               </div>
               <Link href="/demo" className="btn-demo" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, fontWeight: 800, fontSize: 15, color: 'white', textDecoration: 'none', flexShrink: 0 }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><polygon points="5,3 19,12 5,21" fill="white"/></svg>
@@ -717,7 +701,7 @@ export default function HomePage() {
               ))}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', padding: '16px 24px', alignItems: 'center', background: 'rgba(249,115,22,.06)', borderTop: '1px solid rgba(249,115,22,.15)' }}>
                 <span style={{ fontWeight: 800 }}>Combined</span>
-                <span style={{ textAlign: 'center', fontWeight: 800, color: '#f87171', textDecoration: 'line-through' }}>R15,000/mo</span>
+                <span style={{ textAlign: 'center', fontWeight: 800, color: '#f87171', textDecoration: 'line-through' }}>R13,000/mo</span>
                 <span style={{ textAlign: 'right', fontWeight: 800, color: 'var(--orange)' }}>AdminOS Operate: R1,999/mo</span>
               </div>
             </div>
@@ -727,58 +711,19 @@ export default function HomePage() {
             </p>
           </section>
 
-          {/* ── 6 Agents ────────────────────────────────────────────────── */}
+          {/* ── Agents ────────────────────────────────────────────────── */}
           <section id="agents" style={{ backgroundColor: '#070B18', backgroundImage: "linear-gradient(180deg, rgba(6,10,24,0.87) 0%, rgba(6,10,24,0.93) 100%), url('/backgrounds/bg-dark-carbon.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', borderTop: '1px solid rgba(255,255,255,.05)', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '96px 24px' }}>
             <div className="max-w-7xl mx-auto">
 
               <div style={{ textAlign: 'center', marginBottom: 60 }}>
                 <p style={{ color: 'var(--teal)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', marginBottom: 12 }}>Your AI team</p>
-                <h2 style={{ fontSize: 'clamp(28px, 4vw, 52px)', fontWeight: 900, letterSpacing: '-2px', marginBottom: 16 }}>6 agents. Always on.</h2>
+                <h2 style={{ fontSize: 'clamp(28px, 4vw, 52px)', fontWeight: 900, letterSpacing: '-2px', marginBottom: 16 }}>4 agents. Always on.</h2>
                 <p style={{ color: 'var(--dim)', maxWidth: 420, margin: '0 auto', lineHeight: 1.65, fontSize: 16 }}>
                   Each agent has a name, a job, and a target. Together they run your operations without being asked.
                 </p>
               </div>
 
               <div className="agents-grid">
-
-                {/* ─ Alex ─ */}
-                <article className="fu card" style={{ animationDelay: '0s', background: 'rgba(249,115,22,.06)', border: '1px solid rgba(249,115,22,.18)', borderRadius: 20, padding: 24 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--orange-dim)', border: '1px solid var(--orange-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>💬</div>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: 17 }}>Alex</div>
-                      <div style={{ fontSize: 11, color: 'var(--dim)' }}>Inbox Agent</div>
-                    </div>
-                  </div>
-                  <p style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.65, marginBottom: 14 }}>Handles all WhatsApp conversations 24/7 — FAQs, bookings, quotes, escalations. In your customer&apos;s language.</p>
-                  {/* Mini mockup */}
-                  <div className="mockup-shell">
-                    <div className="mockup-titlebar" style={{ background: '#0d1535' }}>
-                      <div className="mockup-dot" style={{ background: '#ef4444' }} />
-                      <div className="mockup-dot" style={{ background: '#f59e0b' }} />
-                      <div className="mockup-dot" style={{ background: '#22c55e' }} />
-                      <span style={{ fontSize: 10, color: 'rgba(255,255,255,.3)', marginLeft: 4 }}>alex · whatsapp</span>
-                    </div>
-                    <div className="chat-area" style={{ minHeight: 110, padding: '10px' }}>
-                      <div className="chat-row-in cm1">
-                        <div className="chat-bubble-in" style={{ fontSize: 11 }}>Can I get a quote for cleaning?</div>
-                      </div>
-                      <div className="typing-row">
-                        <div className="typing-bubble">
-                          <span className="td1" style={{ width: 4, height: 4, borderRadius: '50%', background: 'rgba(255,255,255,.7)', display: 'inline-block' }} />
-                          <span className="td2" style={{ width: 4, height: 4, borderRadius: '50%', background: 'rgba(255,255,255,.7)', display: 'inline-block' }} />
-                          <span className="td3" style={{ width: 4, height: 4, borderRadius: '50%', background: 'rgba(255,255,255,.7)', display: 'inline-block' }} />
-                        </div>
-                      </div>
-                      <div className="chat-row-out cm2">
-                        <div className="chat-bubble-out" style={{ fontSize: 11 }}>Sure! Quote QT-1047 sent ✓</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: 12, background: 'rgba(0,0,0,.2)', border: '1px solid rgba(249,115,22,.15)', borderRadius: 8, padding: '7px 10px', fontSize: 11, color: 'var(--orange)', fontWeight: 600 }}>
-                    📈 Handles up to 80% of routine messages
-                  </div>
-                </article>
 
                 {/* ─ Chase ─ */}
                 <article className="fu card" style={{ animationDelay: '.08s', background: 'rgba(6,182,212,.06)', border: '1px solid rgba(6,182,212,.18)', borderRadius: 20, padding: 24 }}>
@@ -789,7 +734,7 @@ export default function HomePage() {
                       <div style={{ fontSize: 11, color: 'var(--dim)' }}>Debt Recovery Agent</div>
                     </div>
                   </div>
-                  <p style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.65, marginBottom: 14 }}>Follows up on overdue invoices with escalating, professional messages — friendly reminder to letter of demand.</p>
+                  <p style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.65, marginBottom: 14 }}>Tracks overdue invoices and drafts professional reminders in plain language, ready for you to send.</p>
                   {/* Invoice mockup */}
                   <div className="mockup-shell">
                     <div className="mockup-titlebar" style={{ background: '#0d1535' }}>
@@ -811,52 +756,11 @@ export default function HomePage() {
                       <div className="inv-bar-track">
                         <div className="inv-bar-fill" />
                       </div>
-                      <p className="inv-status">✓ Reminder sent · Escalation scheduled</p>
+                      <p className="inv-status">✓ Reminder drafted · ready to send</p>
                     </div>
                   </div>
                   <div style={{ marginTop: 12, background: 'rgba(0,0,0,.2)', border: '1px solid rgba(6,182,212,.15)', borderRadius: 8, padding: '7px 10px', fontSize: 11, color: 'var(--teal)', fontWeight: 600 }}>
                     📈 Built to get invoices paid faster
-                  </div>
-                </article>
-
-                {/* ─ Care ─ */}
-                <article className="fu card" style={{ animationDelay: '.16s', background: 'rgba(6,182,212,.05)', border: '1px solid rgba(6,182,212,.15)', borderRadius: 20, padding: 24 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--teal-dim)', border: '1px solid var(--teal-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
-                      <span className="pulse-icon">❤️</span>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: 17 }}>Care</div>
-                      <div style={{ fontSize: 11, color: 'var(--dim)' }}>Wellness Agent</div>
-                    </div>
-                  </div>
-                  <p style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.65, marginBottom: 14 }}>Regular AI-driven staff check-ins via WhatsApp. Identifies burnout signals early and keeps your team supported.</p>
-                  {/* Wellness mockup */}
-                  <div className="mockup-shell">
-                    <div className="mockup-titlebar" style={{ background: '#0d1535' }}>
-                      <div className="mockup-dot" style={{ background: '#ef4444' }} />
-                      <div className="mockup-dot" style={{ background: '#f59e0b' }} />
-                      <div className="mockup-dot" style={{ background: '#22c55e' }} />
-                      <span style={{ fontSize: 10, color: 'rgba(255,255,255,.3)', marginLeft: 4 }}>care · pulse</span>
-                    </div>
-                    <div className="well-body">
-                      <div className="well-row">
-                        <span className="well-name">Sipho M.</span>
-                        <span className="well-badge badge-ok">Happy</span>
-                      </div>
-                      <div className="well-row">
-                        <span className="well-name">Thabo D.</span>
-                        <span className="well-badge badge-warn">Stressed</span>
-                      </div>
-                      <div className="well-row">
-                        <span className="well-name">Zanele K.</span>
-                        <span className="well-badge badge-good">Motivated</span>
-                      </div>
-                      <p className="well-alert">↗ Care checking in with Thabo now</p>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: 12, background: 'rgba(0,0,0,.2)', border: '1px solid rgba(6,182,212,.15)', borderRadius: 8, padding: '7px 10px', fontSize: 11, color: 'var(--teal)', fontWeight: 600 }}>
-                    📈 Burnout caught before it costs you
                   </div>
                 </article>
 
@@ -949,7 +853,7 @@ export default function HomePage() {
                       <div style={{ fontSize: 11, color: 'var(--dim)' }}>Content Agent</div>
                     </div>
                   </div>
-                  <p style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.65, marginBottom: 14 }}>Drafts proposals, LinkedIn posts, newsletters, and WhatsApp broadcasts in your brand voice — on demand.</p>
+                  <p style={{ fontSize: 13, color: 'var(--dim)', lineHeight: 1.65, marginBottom: 14 }}>Drafts proposals, LinkedIn posts and newsletters in your brand voice — on demand.</p>
                   {/* Writing mockup */}
                   <div className="mockup-shell">
                     <div className="mockup-titlebar" style={{ background: '#0d1535' }}>
@@ -970,7 +874,7 @@ export default function HomePage() {
                           <span className="pen-cursor" />
                         </div>
                       </div>
-                      <p className="pen-action">✓ Draft ready · 1 LinkedIn + 1 WhatsApp blast</p>
+                      <p className="pen-action">✓ Draft ready · 1 LinkedIn post + 1 newsletter</p>
                     </div>
                   </div>
                   <div style={{ marginTop: 12, background: 'rgba(0,0,0,.2)', border: '1px solid rgba(249,115,22,.15)', borderRadius: 8, padding: '7px 10px', fontSize: 11, color: 'var(--orange)', fontWeight: 600 }}>
@@ -983,7 +887,7 @@ export default function HomePage() {
               <div style={{ marginTop: 40, textAlign: 'center' }}>
                 <Link href="/demo" className="btn-demo" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '14px 32px', borderRadius: 14, fontWeight: 800, fontSize: 15, color: 'white', textDecoration: 'none' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><polygon points="5,3 19,12 5,21" fill="white"/></svg>
-                  Try all 6 agents in the interactive demo
+                  Try the interactive demo
                 </Link>
               </div>
             </div>
@@ -1009,7 +913,7 @@ export default function HomePage() {
                     color: 'var(--orange)',
                     dimColor: 'var(--orange-dim)',
                     borderColor: 'var(--orange-border)',
-                    items: ['Digital clock-in & clock-out', 'Shift scheduling', 'Leave requests & approval', 'Expense capture on WhatsApp', 'Performance reviews', 'Disciplinary records'],
+                    items: ['Digital clock-in & clock-out', 'Shift scheduling', 'Leave requests & approval', 'Expense claims with receipt photos', 'Performance reviews', 'Disciplinary records'],
                   },
                   {
                     icon: '🎓',
@@ -1220,7 +1124,7 @@ export default function HomePage() {
                   </div>
                   {[
                     { from: 'user', msg: 'My revenue is up 18% but I\'m always short on cash. Why?' },
-                    { from: 'langa', msg: 'Your revenue growth is outpacing your collections. Chase shows 74% collection rate this month vs 91% in April. You have R 38,500 sitting in outstanding invoices.\n\nI\'d suggest running a collections campaign today targeting the 3 clients overdue by 30+ days. Want me to draft the WhatsApp messages now?' },
+                    { from: 'langa', msg: 'Your revenue growth is outpacing your collections. Chase shows 74% collection rate this month vs 91% in April. You have R 38,500 sitting in outstanding invoices.\n\nI\'d suggest running a collections campaign today targeting the 3 clients overdue by 30+ days. Want me to draft the reminders now?' },
                     { from: 'user', msg: 'Yes, and what framework covers cash flow management?' },
                     { from: 'langa', msg: '📚 I\'ll open **Profit First by Mike Michalowicz** — it\'s in your Academy library. Given your stage, the 5-account system will fix this in 90 days. Unlocking it for you now.' },
                   ].map((m, i) => (
@@ -1311,7 +1215,7 @@ export default function HomePage() {
                     { icon: '📊', title: 'B-BBEE evidence in one place', desc: 'Capture qualifying spend, employment equity data, and ownership as you go, so your verification agency is not a scramble.' },
                     { icon: '🌐', title: 'Community knowledge board', desc: 'Share supplier wins, client red flags, and pricing benchmarks with vetted local peers.' },
                     { icon: '👥', title: 'Peer mentorship network', desc: 'Match with experienced business owners in your sector through the AdminOS community.' },
-                    { icon: '🔆', title: 'Load-shedding resilience', desc: 'Offline mode, SMS fallback for WhatsApp, and auto-reschedule reminders around Eskom schedules.' },
+                    { icon: '🔆', title: 'Load-shedding resilience', desc: 'Clock-ins are saved offline on the staff app and sent when you reconnect.' },
                   ].map(item => (
                     <div key={item.title} style={{ display: 'flex', gap: 14, padding: '16px', background: '#0A1628', borderRadius: 12, border: '1px solid rgba(167,139,250,.08)' }}>
                       <div style={{ fontSize: 22, flexShrink: 0, marginTop: 2 }}>{item.icon}</div>
@@ -1332,9 +1236,9 @@ export default function HomePage() {
             <h2 style={{ fontSize: 'clamp(26px, 3vw, 42px)', fontWeight: 800, letterSpacing: '-1px', marginBottom: 56 }}>Three steps to your workspace</h2>
             <div className="steps-grid">
               {[
-                { step: '01', title: 'Connect your WhatsApp', desc: 'Link your existing number via Meta WhatsApp Cloud API. 3 minutes. No new SIM or number needed.' },
+                { step: '01', title: 'Set up your business', desc: 'Add your business details, staff and customers in the setup wizard.' },
                 { step: '02', title: 'Configure your agents', desc: 'Tell AdminOS about your business, products, pricing, and tone. AI handles the rest.' },
-                { step: '03', title: 'Watch it work', desc: 'Agents respond to clients, chase invoices, and check in on staff while you focus on growth.' },
+                { step: '03', title: 'Watch it work', desc: 'AdminOS tracks what is owed and due, drafts reminders, and briefs you each morning.' },
               ].map((item, i) => (
                 <div key={item.step} className="fu" style={{ animationDelay: `${i * .1}s` }}>
                   <div style={{ fontSize: 72, fontWeight: 900, color: 'rgba(255,255,255,.04)', lineHeight: 1, marginBottom: 4 }}>{item.step}</div>
@@ -1354,7 +1258,7 @@ export default function HomePage() {
               </div>
               <div className="africa-grid">
                 {[
-                  { icon: '🔋', title: 'Load-shedding resilient', desc: "PWA with offline capability. Queued actions retry when power returns. WhatsApp bot stays live on Meta's infrastructure during outages." },
+                  { icon: '🔋', title: 'Load-shedding resilient', desc: "PWA with offline capability. Queued actions retry when power returns. The staff app saves clock-ins offline." },
                   { icon: '🗣️', title: '4 SA languages', desc: "English, Zulu, Xhosa and Afrikaans — Langa detects which one your customer is using and replies in kind, automatically." },
                   { icon: '🔒', title: 'Built for POPIA', desc: "Designed around South Africa's Protection of Personal Information Act — right-to-erasure, audit trail, per-tenant data isolation, and a compliance centre. Compliance is yours to determine; we build the tooling for it." },
                 ].map((item) => (

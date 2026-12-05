@@ -1,3 +1,5 @@
+> **5 December 2026:** WhatsApp is dropped (owner decision). Do not build or market WhatsApp features. Open work: "CURRENT OPEN ITEMS" in `BUILD_JOURNEY_ADMINOS.md`.
+
 # Mirembe Muse — Engineering Operating System
 
 This file is read by Claude Code at the start of every session in this repo.

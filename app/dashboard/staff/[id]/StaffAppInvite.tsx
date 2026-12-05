@@ -8,14 +8,13 @@ interface InviteResult {
   code: string
   expiresAt: string
   message: string
-  whatsappUrl: string | null
+  smsUrl: string | null
   resetsExistingLogin: boolean
 }
 
 /**
  * "Send app invite" on the staff profile. Issues a one-time code (POST
- * /api/staff/[id]/invite) and hands the owner a ready WhatsApp message — the
- * only reliable channel to most employees. For staff who already have a
+ * /api/staff/[id]/invite) and hands the owner a ready message to text or copy. For staff who already have a
  * login, the same flow resets their password (no email needed).
  */
 export function StaffAppInvite({ staffId, linked, hasPhone }: { staffId: string; linked: boolean; hasPhone: boolean }) {
@@ -108,15 +107,15 @@ export function StaffAppInvite({ staffId, linked, hasPhone }: { staffId: string;
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Copied' : 'Copy message'}
               </button>
-              {invite.whatsappUrl ? (
-                <a href={invite.whatsappUrl} target="_blank" rel="noopener noreferrer"
+              {invite.smsUrl ? (
+                <a href={invite.smsUrl}
                   className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-white"
                   style={{ background: '#16A34A' }}>
-                  <MessageCircle className="w-4 h-4" /> Send on WhatsApp
+                  <MessageCircle className="w-4 h-4" /> Send by SMS
                 </a>
               ) : (
                 <p className="text-xs self-center" style={{ color: 'var(--text-muted)' }}>
-                  {hasPhone ? 'Their phone number doesn’t look valid — copy the message instead.' : 'Add their phone number to send this on WhatsApp in one tap.'}
+                  {hasPhone ? 'Their phone number doesn’t look valid — copy the message instead.' : 'Add their phone number to send this by SMS in one tap.'}
                 </p>
               )}
             </div>

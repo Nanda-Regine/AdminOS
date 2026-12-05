@@ -153,6 +153,12 @@ export default function LoginPage() {
               </div>
             )}
 
+            <div className="text-right">
+              <Link href="/forgot-password" className="inline-flex min-h-[44px] items-center text-sm text-gray-700 underline">
+                Forgot password?
+              </Link>
+            </div>
+
             <Button type="submit" loading={loading} className="w-full">
               Sign in
             </Button>

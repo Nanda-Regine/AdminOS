@@ -4,6 +4,12 @@ The story of building AdminOS from scratch to production-ready B2B SaaS, phase b
 
 ---
 
+## Branded email, password reset, background jobs unblocked (Dec 3 2026)
+
+On `launch/email-system`, **not merged; CI not yet seen**. Every email shares one layout (Nia on AdminOS mail, the business's name on customer mail) with unsubscribe on marketing. Found that live `/api/inngest` was 401, so no background job could run; fixed on the branch, along with missing welcome and trial-email triggers and the missing password reset. Test email delivered; `support@adminos.co.za` forwarding added. Merging turns all jobs on: owner OK needed first. Start from `BUILD_JOURNEY_ADMINOS.md` → last "HANDOVER".
+
+---
+
 ## Meet Nia + launch push (Dec 3 2026)
 
 Live app healthy again (Redis, Inngest keys), Resend domain verified, new mascot logo **Nia** applied on `launch/nia-brand`. Next: branded emails, store readiness, Hub. Start from `BUILD_JOURNEY_ADMINOS.md` → "HANDOVER".

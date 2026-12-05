@@ -14,6 +14,13 @@ const PUBLIC_PATHS = [
   '/manifest.json',
   '/account/delete',   // Play Store requires a public account-deletion page
   '/app',              // store links, opened from staff invite WhatsApps
+  '/forgot-password',
+  '/reset-password',   // the one-time token in the emailed link is the credential
+  // Inngest calls this with no session; its SDK verifies the request signature
+  // with INNGEST_SIGNING_KEY.
+  '/api/inngest',
+  '/unsubscribe',      // email footer link; the signed token is the credential
+  '/api/unsubscribe',  // same token, also the mail apps' one-click POST
 ]
 
 // Routes reachable without a session. Everything here MUST authenticate itself —

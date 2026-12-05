@@ -1,3 +1,4 @@
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { fetchAll } from '@/lib/supabase/fetchAll'
@@ -53,9 +54,11 @@ export const coldLeadNudgeEngine = inngest.createFunction(
     })
     if (!context.staleContacts.length) return { tenant_id, status: 'none' }
 
-    const tier = await step.run('resolve-autonomy', async () => {
+    const configured = await step.run('resolve-autonomy', async () => {
       return resolveTier(await getTenantAutonomy(tenant_id), 'sales', 'going_cold_nudge')
     })
+    // With no sending channel, auto-send becomes drafts for the owner.
+    const tier = !WHATSAPP_ENABLED && configured === 'A' ? 'B' : configured
 
     // Tier C: surface the list only — no AI spend, no customer contact.
     if (tier === 'C') {

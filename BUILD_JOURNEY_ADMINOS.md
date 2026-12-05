@@ -3903,3 +3903,105 @@ Stacked on `launch/nia-brand`. **Do not merge to `main` before the migration is 
 **Not checked:** type-check and Android bundle (CI); no run against real Supabase, in a browser or on a phone (keyboard behaviour on Android especially); `lib/hub/server.ts` and the routes have no direct tests.
 
 **Next:** CI green → owner approves migration → apply → merge → two-login walk on web + phone. Colleagues only appear once they have a login (staff invite). Add staff chat (private to participants, retention) to the privacy policy. Not in this release: attachments, message editing, voice notes. Phase 3 (client chat) after email delivery is proven.
+
+---
+
+## Branded email system with Nia (2026-12-03, branch `launch/email-system`, not merged)
+
+Built on `launch/nia-brand`. CI on `launch/store-readiness`, `launch/privacy-policy` and `launch/nia-brand` passed.
+
+- One layout (`lib/email/layout.ts`), all wording in `lib/email/templates.ts`. AdminOS mail shows Nia; business mail shows the business's name, "via AdminOS" sender, reply-to the business, "Sent with AdminOS".
+- Tips and trial reminders carry a signed unsubscribe link + one-click header; the opt-out is re-read at send time. Email Studio proposals count as marketing (POPIA s69): unsubscribe link, refused for opted-out addresses. Opt-outs live in `tenants.settings`; no migration.
+- Public `/unsubscribe` + `/api/unsubscribe` (POST only changes anything).
+- Preview: `/dashboard/email-studio/preview`; picture in `docs/brand/email-preview.png`.
+- Supabase Auth templates written to `supabase/templates/` and **not applied** (owner approval).
+- Fixed on the way: Email Studio sent the "Subject:" line inside the body; the welcome WhatsApp received an HTML-escaped name.
+
+**Open:** merge (deploys); send a real test email; confirm `support@adminos.co.za` receives mail; apply Supabase templates + Resend SMTP; **there is no password-reset page on web or mobile**, so the recovery template has no flow in the app yet; nothing emits `adminos/trial.expiring`, so the trial email never fires; rotating the Supabase service-role key invalidates old unsubscribe links.
+
+### Gaps closed the same evening
+- **`/api/inngest` was 401 on live** (login gate), so Inngest could not sync or run any job. Now public; the SDK verifies signatures. **Merging switches every background job on.** Sync the app in Inngest after deploy.
+- Onboarding emails had no trigger: both signup paths now send `adminos/subscription.activated` and store `owner_name`; a failed welcome WhatsApp no longer stops the emails.
+- Trial emails had no trigger: daily `trial-nudge-cron` (09:00 SAST), 7/3/1 days before the end.
+- Password reset: `/forgot-password` + `/reset-password`, sent through Resend (no Supabase mailer change); token is spent on submit, not on opening the link. Web login link; mobile alert opens the web page.
+- Real test email to the owner: delivered. `support@adminos.co.za` had no routing rule; added in Cloudflare (same destination as hello@), delivery confirmed.
+- Not tested end to end: reset flow and unsubscribe on a deployed build.
+
+---
+
+## HANDOVER — start the next chat here (2026-12-03, late; replaces the earlier handover)
+
+### State
+- **`main` = `3004a60`:** Nia branding, store readiness and Hub staff chat. The Hub session reports the migration applied and verified, and the deploy confirmed indirectly (live icon matches, `/api/health` ok). Signed-in chat has never been tried. The Hub section's "NOT live" wording on `main` is out of date.
+- **`launch/email-system` (this branch): pushed, NOT merged, NOT live.** Email system, Inngest unblock, onboarding + trial triggers, password reset (sections above, which supersede that section's "Open" line). Work copy: `C:\Users\nanda\adminos-email` (git worktree).
+- **`launch/privacy-policy`:** unmerged, awaiting owner approval.
+- **Live now:** test email to the owner delivered; `support@adminos.co.za` forwarding added and delivering. `/api/inngest` returned 401 on live this evening, so background jobs do not run until this branch ships.
+
+### Not verified
+- **CI on `launch/email-system`:** never seen (GitHub timeouts; background waits stopped for low laptop memory).
+- No type-check of this branch. Last local run: 11/11 email tests, quality ratchet clean; full suite last ran before the gap fixes, 221/223 (2 files could not load `zod`: the worktree has no `node_modules`). A one-line sample-text fix followed (`371dd40`).
+- Password reset, unsubscribe, email preview page and the new triggers on a deployed build; mobile alert change on a device.
+
+### Next, in order
+1. See CI green on `launch/email-system`.
+2. Bring `main` into the branch (expect conflicts in `BUILD_JOURNEY_ADMINOS.md`: keep both sides; check `middleware.ts`). CI again.
+3. **Before merging, get the owner's explicit OK: merge switches on every background job against real data** (debt recovery, reminders, sequences, AI briefs with cost, account-deletion purge). First list accounts pending deletion and overdue invoices.
+4. Merge, confirm the deploy, sync `https://www.adminos.co.za/api/inngest` in Inngest, watch the first runs.
+5. Live walk: password reset, unsubscribe, a new signup's welcome emails, two-login staff chat (web + new mobile build).
+6. Owner approval: Supabase Auth templates + Resend SMTP (`supabase/templates/README.md`). Without it signup/invite mail stays on Supabase's mailer.
+7. Then: Nia in-app moments, rest of the web palette, privacy policy (add staff chat), Play items, Hub phase 3.
+
+---
+
+## CURRENT OPEN ITEMS — start here (5 December 2026; replaces every earlier list and handover)
+
+This replaces the 21 August build list, the Session 16 queue, the 3 December handovers and `TODO.md`. Statements above such as "NOT live" for staff chat are historical.
+
+### Owner decisions, 5 December
+- **WhatsApp is dropped.** This supersedes the Meta Tech Provider plan (7 October) and "parked as an optional later channel" (3 December). No Connect flow, templates or Reach over WhatsApp.
+- Merges to `main` approved. Production migrations were not covered.
+
+### Shipping state
+- Email system, password reset and unsubscribe: merged with this entry. **Background jobs are still off**: `/api/inngest` stays behind the login wall, so scheduled jobs, welcome emails, trial emails and the account-deletion purge do not run.
+- The pre-merge data check was not done (reading production data was blocked by the session's permission check).
+- `feat/hub-complete` (attachments, voice notes, edit, pins, search, themes): pushed, not merged. Needs migration `20261204_hub_chat_tools.sql` applied first, and a new mobile build.
+
+### Next, in order
+1. Switch background jobs on: list pending account deletions, past-due invoices, active sequence enrolments and queued workflows; disable WhatsApp sending; add `/api/inngest` to the public routes; sync in Inngest; watch the first runs.
+2. Check retry safety first: `impactSnapshot` and `streakChecker` have no `step.run`; confirm `payrollReminder` cannot send twice.
+3. Approve and apply the Hub tools migration, then merge `feat/hub-complete`.
+4. Live walk: password reset, unsubscribe, new signup, two-login staff chat (web and phone).
+
+### WhatsApp removal (new work)
+- Disable sending in jobs and customer-facing paths (debt recovery, booking reminders, sequences, NPS, payslips, cold-lead nudges, wellness, onboarding, Reach), and give each an email, push or in-app route.
+- Remove WhatsApp promises from the homepage, pricing and plan limits ("WhatsApp numbers"), store listings, privacy policy and terms.
+- Decide the fate of the Reach add-on, inbound webhook and inbox channel. Existing message history is kept (soft delete only).
+
+### Needs the owner
+- Privacy policy: registered address, Information Regulator registration, provider regions and DPAs, Sentry consent; add staff chat and microphone use.
+- Stores: reviewer logins, Firebase and push credentials, screenshots, real-device test, Huawei verification, Nia trademark search.
+- Supabase: approve auth email templates and Resend SMTP; upgrade from the free plan (last recorded) before paying tenants.
+
+### Product gaps (last recorded; not all re-checked)
+- Hub: client chat by secure link, invoice and task cards, AI reply drafts, website widget.
+- Autonomy cockpit: decision queue with undo, owner push alerts, payments ledger, bank auto-match, predictive brief, job-health strip.
+- Business depth: job costing, asset register, purchase orders, client portal approve and pay, B-BBEE affidavit, formalisation screen, POPIA export per contact, payment links (needs legal advice).
+- Quality: write routes without audit, empty states, unpaged lists, routes with no screen (public booking, loyalty, goals, projects).
+- Slow connections: offline page, landing page weight, first dashboard load.
+
+### Update, 5 December (second release): WhatsApp sending off, background jobs on
+Owner approved the data counts, the jobs, the Hub migration and merges.
+- Counts before switching on: 17 tenants; 0 account-deletion requests; 0 active sequence enrolments; 4 pending `document_uploaded` queue rows (August and September); 26 open past-due invoices across 10 tenants; 0 tenants with their own WhatsApp line.
+- `lib/whatsapp/enabled.ts` is `false`: every send throws, tenant sender returns none, owner alerts skip WhatsApp, debt recovery stops before any AI spend, cold-lead auto-send becomes drafts.
+- Unregistered (WhatsApp-only): wellness fan-out, NPS, booking reminders, sequences, Reach. Their screens still exist and can queue work nothing will run: remove or replace them next.
+- `/api/inngest` is public again.
+- Retry check: `payrollReminder` has one step per tenant and a dedupe key; `streakChecker` and `impactSnapshot` send nothing, so a rerun is harmless. `impactSnapshot` still counts a missing `women_owned` column.
+- This supersedes "Next, in order" items 1 and 2 above.
+
+
+### Update, 5 December (third release): app-native wording, owner push, store copy
+- Owner direction: everything in one app, nothing handed to an outside chat service.
+- Homepage, manifest, terms, privacy, store listing and app screens no longer offer WhatsApp. Reach add-on, inbox and wellness agent cards removed from the homepage. Past WhatsApp conversations are read-only in the app. Staff invites go by SMS or copied message.
+- `notifyTenant` now pushes to the phones of permitted users (respects quiet hours and per-type opt-out).
+- Still mentioning WhatsApp: dashboard screens, `/demo`, onboarding wording, AI prompts, settings, sequences and Reach screens, plan limits.
+- Store submission still needs: Firebase and push credentials, reviewer logins, screenshots from a real device, store account verification, a first EAS build (none has run).

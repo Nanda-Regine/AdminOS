@@ -1,3 +1,5 @@
+> **Out of date (June 2026).** The current list is "CURRENT OPEN ITEMS" at the end of `BUILD_JOURNEY_ADMINOS.md`. WhatsApp was dropped on 5 December 2026.
+
 # AdminOS — Complete To-Do List
 > Generated 12 June 2026 · Mirembe Muse (Pty) Ltd
 > ✅ = done · ☐ = not done · ⚠️ = partial

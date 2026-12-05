@@ -13,6 +13,7 @@
  */
 
 import { Resend } from 'resend'
+import { businessFrom } from '@/lib/email/layout'
 
 export class EmailError extends Error {
   constructor(message: string, public readonly reason: 'not_configured' | 'rejected') {
@@ -33,16 +34,23 @@ export async function sendEmail(msg: {
   text?: string
   html?: string
   replyTo?: string
+  /** A business writing to its own contact: shown as the sender's name. */
+  fromName?: string
+  /** Marketing mail: lets the mail app show its own one-click unsubscribe. */
+  unsubscribePostUrl?: string
 }): Promise<{ id: string }> {
   if (!emailConfigured()) {
     throw new EmailError('Email sending is not set up yet (RESEND_API_KEY / RESEND_FROM_EMAIL).', 'not_configured')
   }
   client ??= new Resend(process.env.RESEND_API_KEY)
   const base = {
-    from: process.env.RESEND_FROM_EMAIL!,
+    from: msg.fromName ? businessFrom(msg.fromName, process.env.RESEND_FROM_EMAIL!) : process.env.RESEND_FROM_EMAIL!,
     to: msg.to,
     subject: msg.subject,
     ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
+    ...(msg.unsubscribePostUrl
+      ? { headers: { 'List-Unsubscribe': `<${msg.unsubscribePostUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }
+      : {}),
   }
   const { data, error } = msg.html
     ? await client.emails.send({ ...base, html: msg.html, ...(msg.text ? { text: msg.text } : {}) })
@@ -51,9 +59,4 @@ export async function sendEmail(msg: {
     throw new EmailError(`Email was not accepted: ${error?.message ?? 'no message id returned'}`, 'rejected')
   }
   return { id: data.id }
-}
-
-/** Escape a value for interpolation into an HTML email body. */
-export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 }

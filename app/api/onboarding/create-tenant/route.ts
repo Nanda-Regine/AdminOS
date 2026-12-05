@@ -6,6 +6,7 @@ import { syncStatutoryCalendar } from '@/lib/compliance/sync'
 import { seedDefaultRoles, assignRole } from '@/lib/auth/permissions'
 import { Tenant } from '@/types/database'
 import { z } from 'zod'
+import { startOnboardingSequence } from '@/lib/onboarding/startSequence'
 
 const bodySchema = z.object({
   businessName: z.string().trim().min(1).max(120),
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
       timezone: 'Africa/Johannesburg',
       // owner_user_id is what onboardingSequence reads to assign the owner role.
       // It was never set here, so that step silently no-oped for every tenant.
-      settings: { owner_user_id: user.id, owner_email: user.email },
+      settings: { owner_user_id: user.id, owner_email: user.email, owner_name: user.user_metadata?.full_name?.split(' ')[0] },
       active: true,
     })
     .select()
@@ -112,6 +113,8 @@ export async function POST(request: Request) {
     action: 'tenant.created',
     metadata: { businessName, email: user.email },
   })
+
+  await startOnboardingSequence(tenant.id)
 
   return NextResponse.json({ tenantId: tenant.id, slug })
 }

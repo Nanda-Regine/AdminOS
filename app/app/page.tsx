@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://adminos.co.za/app' },
 }
 
-// Linked from every staff invite WhatsApp. Store links come from env so they
+// Linked from every staff invite message. Store links come from env so they
 // can be set the day each listing goes live, without a code change.
 const PLAY = process.env.NEXT_PUBLIC_PLAY_STORE_URL
 const APPGALLERY = process.env.NEXT_PUBLIC_APPGALLERY_URL

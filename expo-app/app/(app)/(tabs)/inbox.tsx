@@ -26,7 +26,7 @@ export default function InboxScreen() {
   }
 
   return (
-    <Screen title="Inbox" subtitle="Customer WhatsApp conversations" refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
+    <Screen title="Inbox" subtitle="Customer conversations" refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
       <Segmented value={filter} onChange={setFilter} options={[
         { value: 'escalated', label: 'Needs you' },
         { value: 'open', label: 'Open' },
