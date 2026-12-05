@@ -1124,7 +1124,7 @@ export default function HomePage() {
                   </div>
                   {[
                     { from: 'user', msg: 'My revenue is up 18% but I\'m always short on cash. Why?' },
-                    { from: 'langa', msg: 'Your revenue growth is outpacing your collections. Chase shows 74% collection rate this month vs 91% in April. You have R 38,500 sitting in outstanding invoices.\n\nI\'d suggest running a collections campaign today targeting the 3 clients overdue by 30+ days. Want me to draft the WhatsApp messages now?' },
+                    { from: 'langa', msg: 'Your revenue growth is outpacing your collections. Chase shows 74% collection rate this month vs 91% in April. You have R 38,500 sitting in outstanding invoices.\n\nI\'d suggest running a collections campaign today targeting the 3 clients overdue by 30+ days. Want me to draft the reminders now?' },
                     { from: 'user', msg: 'Yes, and what framework covers cash flow management?' },
                     { from: 'langa', msg: '📚 I\'ll open **Profit First by Mike Michalowicz** — it\'s in your Academy library. Given your stage, the 5-account system will fix this in 90 days. Unlocking it for you now.' },
                   ].map((m, i) => (

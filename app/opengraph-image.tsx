@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 
-export const alt = 'AdminOS — One AI system that runs your business. WhatsApp. Invoicing. Staff. Clients.'
+export const alt = 'AdminOS — Your whole business in one app. Invoicing. Payroll. Staff. Clients.'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -72,7 +72,7 @@ export default function Image() {
             margin: '0 0 44px 0',
           }}
         >
-          WhatsApp · Debt Recovery · Staff Wellness · Daily AI Brief
+          Invoicing · Payroll · Staff Chat · Daily AI Brief
         </p>
 
         {/* ROI pill */}
