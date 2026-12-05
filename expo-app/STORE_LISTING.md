@@ -6,8 +6,8 @@ left is account setup and console forms only the account owner can do.
 
 - Android package (permanent once published): **`za.co.adminos`**
 - App name: **AdminOS** · Category: **Business** · Audience: **18+**
-- Privacy policy: https://adminos.co.za/privacy
-- Account deletion page: https://adminos.co.za/account/delete
+- Privacy policy: https://www.adminos.co.za/privacy
+- Account deletion page: https://www.adminos.co.za/account/delete
 - Support email: privacy@mirembemuse.co.za
 
 ---
@@ -23,8 +23,8 @@ left is account setup and console forms only the account owner can do.
    `20261005_role_aware_rls_people.sql`). The app no longer reads tables
    directly, but those tables are reachable with the public anon key until
    the migrations are applied.
-3. Deploy the web app (the mobile API routes ship with it). The Vercel deploy
-   webhook has been unreliable; trigger a deploy manually if needed.
+3. Deploy the web app (the mobile API routes ship with it). Pushing to `main`
+   deploys to Cloudflare.
 
 ## 1. One-time setup (≈1 hour)
 
@@ -40,7 +40,7 @@ variables (all three environments: development, preview, production):
 
 | Name | Value | Visibility |
 |---|---|---|
-| `EXPO_PUBLIC_SUPABASE_URL` | same as `NEXT_PUBLIC_SUPABASE_URL` in Vercel | Plain text |
+| `EXPO_PUBLIC_SUPABASE_URL` | same as `NEXT_PUBLIC_SUPABASE_URL` on the web app | Plain text |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | same as `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Plain text (it's public by design) |
 | `EAS_PROJECT_ID` | the ID from `eas init` | Plain text |
 | `GOOGLE_SERVICES_JSON` | **file** — `google-services.json` from step 2 | Secret (production only) |
@@ -69,13 +69,12 @@ Install the APK, then walk this checklist on a real device (ideally a cheap
 Android and a Huawei):
 
 - [ ] Owner logs in → Home shows "Needs a decision" + money + health
-- [ ] Web: Staff → a staff member → **Send app invite** → WhatsApp message
+- [ ] Web: Staff → a staff member → **Send app invite** → SMS or copied message
 - [ ] On the employee phone: *I have an invite code* → code, no email, password → lands in app; the generated staff login is shown
 - [ ] Employee: Clock in (allow & deny location both work) → airplane mode → Clock out → "Saved offline" → reconnect → event appears with the offline time
 - [ ] Employee: Request sick leave Fri→Tue → shows 3 working days → owner gets a push → approves in **Approvals** → employee gets "Leave approved" push → annual balance **unchanged** (sick leave)
 - [ ] Employee: New expense claim with receipt photo → owner opens receipt from Approvals
 - [ ] Payslips visible only after a payroll run is **paid**
-- [ ] Owner: Inbox → reply to a customer → arrives on WhatsApp
 - [ ] Account → fingerprint lock on → background 3 min → asks to unlock
 - [ ] Account → Delete my account (on a throwaway login) → signed out; login no longer works
 - [ ] Sign out → sign in as a different user → no previous user's data visible
@@ -97,7 +96,7 @@ Android and a Huawei):
 
 Data is **encrypted in transit** (HTTPS only). Users **can request deletion**
 (in-app: More → Account → Delete my account; web: /account/delete). No data is
-sold or shared with third parties; Supabase, Vercel, Expo and Firebase are
+sold or shared with third parties; Supabase, Cloudflare, Expo and Firebase are
 service providers (not "sharing" under Play's definition).
 
 | Data type | Collected | Optional? | Purpose |
@@ -108,7 +107,7 @@ service providers (not "sharing" under Play's definition).
 | Location → Precise & Approximate | Yes | **Optional** (clock-in works without it) | App functionality (attendance) |
 | Financial info → Other financial info | Yes | Required for the feature | App functionality (expense claims; invoice payments for owners) |
 | Photos | Yes | Optional | App functionality (receipt photos) |
-| Messages → Other in-app messages | Yes | Optional | App functionality (customer replies, AI advisor) |
+| Messages → Other in-app messages | Yes | Optional | App functionality (staff chat, AI advisor) |
 | App activity → Other user-generated content | Yes | Required | App functionality (leave requests, tasks) |
 | Device or other IDs | Yes | Optional (push permission) | App functionality (notifications) |
 
@@ -135,6 +134,7 @@ Payslips, leave, clock-in and approvals for South African small businesses.
 AdminOS puts your business admin in your pocket.
 
 For employees — free:
+• Chat with colleagues and read business announcements
 • See your payslips the moment payroll is paid
 • Request annual, sick and family-responsibility leave — weekends and public holidays are counted correctly
 • Clock in and out, even during load-shedding (entries are saved offline and sent with the right time)
@@ -144,7 +144,7 @@ For employees — free:
 For owners and managers:
 • Approve leave and expense claims from a notification
 • See who owes you money and record payments
-• Reply to customer WhatsApp conversations the AI hands over
+• Chat with your team: direct, team and announcement messages
 • Ask Langa, your AI business advisor, about cash flow and compliance
 
 Built for South African businesses: BCEA leave rules, SARS-ready payroll, POPIA-conscious privacy. Employees join with a code from their employer — no email address needed.
@@ -172,7 +172,7 @@ Built for South African businesses: BCEA leave rules, SARS-ready payroll, POPIA-
 
 ## 6. After launch
 
-- Set `NEXT_PUBLIC_PLAY_STORE_URL` and `NEXT_PUBLIC_APPGALLERY_URL` in Vercel —
+- Set `NEXT_PUBLIC_PLAY_STORE_URL` and `NEXT_PUBLIC_APPGALLERY_URL` as GitHub Actions secrets —
   adminos.co.za/app (linked from every staff invite) switches from "coming soon"
   to real store buttons.
 - Ship JS-only fixes over the air: `eas update --channel production` (and

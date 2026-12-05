@@ -2,7 +2,6 @@ import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { fetchAll } from '@/lib/supabase/fetchAll'
 import { notifyTenant } from '@/lib/notifications/notify'
-import { pushToUsers, usersWithPermission } from '@/lib/notifications/push'
 import { saToday } from '@/lib/people/workingDays'
 
 // 20th of each month, 10:00 SAST — reminds businesses with salaried staff and
@@ -10,8 +9,8 @@ import { saToday } from '@/lib/people/workingDays'
 //
 // Used to `inngest.send('adminos/push.send')`, an event no function listens
 // to: in production the reminder went nowhere (Session 20 wiring audit). It now
-// goes through the notification spine — the in-app bell and the owner's
-// WhatsApp (if set) — and as an app push to whoever holds view_payroll.
+// goes through the notification spine: the in-app bell and an app push to
+// whoever holds view_payroll.
 // One step per tenant so one failure never skips the rest.
 export const payrollReminderCron = inngest.createFunction(
   { id: 'payroll-reminder-cron', triggers: [{ cron: '0 8 20 * *' }] },
@@ -50,8 +49,6 @@ export const payrollReminderCron = inngest.createFunction(
           type: 'payroll_reminder', title, body, actionUrl: '/dashboard/payroll',
           dedupeKey: `payroll-reminder-${y}-${m}`, dedupeHours: 24 * 10, whatsapp: true,
         })
-        const users = await usersWithPermission(tenant.id, 'view_payroll')
-        await pushToUsers(tenant.id, users, { title, body, route: '/notifications' })
         return true
       })
       if (sent) reminded++

@@ -3998,3 +3998,10 @@ Owner approved the data counts, the jobs, the Hub migration and merges.
 - Retry check: `payrollReminder` has one step per tenant and a dedupe key; `streakChecker` and `impactSnapshot` send nothing, so a rerun is harmless. `impactSnapshot` still counts a missing `women_owned` column.
 - This supersedes "Next, in order" items 1 and 2 above.
 
+
+### Update, 5 December (third release): app-native wording, owner push, store copy
+- Owner direction: everything in one app, nothing handed to an outside chat service.
+- Homepage, manifest, terms, privacy, store listing and app screens no longer offer WhatsApp. Reach add-on, inbox and wellness agent cards removed from the homepage. Past WhatsApp conversations are read-only in the app. Staff invites go by SMS or copied message.
+- `notifyTenant` now pushes to the phones of permitted users (respects quiet hours and per-type opt-out).
+- Still mentioning WhatsApp: dashboard screens, `/demo`, onboarding wording, AI prompts, settings, sequences and Reach screens, plan limits.
+- Store submission still needs: Firebase and push credentials, reviewer logins, screenshots from a real device, store account verification, a first EAS build (none has run).

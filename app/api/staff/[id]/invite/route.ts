@@ -62,6 +62,6 @@ export const POST = withRoute({
     staffName: staff.full_name,
     resetsExistingLogin: resetting,
     message,
-    whatsappUrl: digits ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}` : null,
+    smsUrl: digits ? `sms:+${digits}?body=${encodeURIComponent(message)}` : null,
   }
 })

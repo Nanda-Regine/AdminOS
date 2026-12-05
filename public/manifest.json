@@ -1,7 +1,7 @@
 {
   "name": "AdminOS — AI Business OS",
   "short_name": "AdminOS",
-  "description": "The AI-powered OS that runs your business. WhatsApp automation, invoicing, staff management and analytics — all in one.",
+  "description": "The AI-powered OS that runs your business. Invoicing, staff management, compliance and analytics — all in one.",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#0A0F2C",

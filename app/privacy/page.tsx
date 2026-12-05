@@ -82,7 +82,8 @@ export default function PrivacyPage() {
 
             <h3 className="text-lg font-semibold text-white mb-2 mt-5">2.2 Business Operations Data</h3>
             <ul className="list-disc pl-5 space-y-1 text-sm">
-              <li>WhatsApp conversations between your business and your clients (processed via Meta WhatsApp Business API)</li>
+              <li>Messages your staff send each other in staff chat, visible to the people in that chat</li>
+              <li>Past WhatsApp conversations between your business and your clients (the WhatsApp feature has ended)</li>
               <li>Invoice and financial data you upload or create within AdminOS</li>
               <li>Staff information you enter for wellness check-ins and leave management</li>
               <li>Documents uploaded for processing (contracts, quotes, compliance documents)</li>
@@ -115,7 +116,7 @@ export default function PrivacyPage() {
             <h2 id="how-we-use" className="text-2xl font-bold text-white mb-4">3. How We Use Your Information</h2>
             <p>We process personal information only for the following purposes:</p>
             <ul className="list-disc pl-5 space-y-2 text-sm mt-3">
-              <li><strong className="text-white">Service delivery:</strong> Providing AI agents, WhatsApp automation, document processing, and analytics features</li>
+              <li><strong className="text-white">Service delivery:</strong> Providing AI agents, staff chat, document processing, and analytics features</li>
               <li><strong className="text-white">Billing:</strong> Processing subscription payments via PayFast and Paystack</li>
               <li><strong className="text-white">Support:</strong> Responding to support requests and onboarding assistance</li>
               <li><strong className="text-white">Security:</strong> Fraud prevention, rate limiting, audit logging</li>
@@ -142,11 +143,6 @@ export default function PrivacyPage() {
                   name: 'Supabase',
                   purpose: 'Database storage and authentication',
                   note: 'Data stored in Supabase-hosted PostgreSQL with row-level security enforcement.',
-                },
-                {
-                  name: 'Meta (WhatsApp Business API)',
-                  purpose: 'WhatsApp messaging and automation',
-                  note: 'WhatsApp messages are sent and received directly via the Meta Cloud API. See meta.com/privacy.',
                 },
                 {
                   name: 'PayFast',
@@ -224,7 +220,7 @@ export default function PrivacyPage() {
               <li>Immutable audit logs for all data access and modifications</li>
               <li>Rate limiting on all API endpoints to prevent abuse</li>
               <li>No sensitive business data (invoice amounts, PII) in application logs</li>
-              <li>Webhook signature verification (PayFast, Meta WhatsApp)</li>
+              <li>Webhook signature verification (payment providers)</li>
               <li>Content Security Policy and HSTS headers enforced on all responses</li>
             </ul>
           </section>
@@ -234,7 +230,7 @@ export default function PrivacyPage() {
             <div className="space-y-3 text-sm">
               {[
                 { type: 'Active account data', period: 'Retained while your subscription is active' },
-                { type: 'WhatsApp conversation history', period: 'Retained while the account is active, unless deletion is requested' },
+                { type: 'Staff chat and past WhatsApp conversations', period: 'Retained while the account is active, unless deletion is requested' },
                 { type: 'Invoice and financial records', period: '5 years (as required by South African tax law)' },
                 { type: 'Audit logs', period: '2 years minimum' },
                 { type: 'Deleted account data', period: 'Login and profile removed after 30 days. Business records the law requires are kept' },

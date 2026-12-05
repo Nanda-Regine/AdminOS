@@ -49,7 +49,7 @@ export default function ConversationScreen() {
   const title = conv?.contact_name || conv?.contact_identifier || 'Conversation'
 
   return (
-    <Screen title={title} subtitle={conv ? `${conv.channel ?? 'whatsapp'} · ${conv.status.replace('_', ' ')}` : undefined} back scroll={false} padded={false}>
+    <Screen title={title} subtitle={conv ? `${conv.channel ?? 'message'} · ${conv.status.replace('_', ' ')}` : undefined} back scroll={false} padded={false}>
       {q.data === undefined ? (q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <Loading />) : (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90} className="flex-1">
           {conv && conv.status !== 'closed' && (
@@ -80,11 +80,14 @@ export default function ConversationScreen() {
               )
             }}
           />
+          {(conv?.channel ?? 'whatsapp') === 'whatsapp' ? (
+            <Text className="text-slate-400 text-center text-xs px-4 py-3 border-t border-white/10">This is a past WhatsApp conversation. Replying is no longer available.</Text>
+          ) : (
           <View className="flex-row items-end gap-2 px-4 py-3 border-t border-white/10">
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder="Reply on WhatsApp…"
+              placeholder="Write a reply…"
               placeholderTextColor={C.dim}
               multiline
               maxLength={4000}
@@ -101,6 +104,7 @@ export default function ConversationScreen() {
               <Ionicons name={reply.isPending ? 'hourglass-outline' : 'send'} size={18} color="#fff" />
             </Pressable>
           </View>
+          )}
         </KeyboardAvoidingView>
       )}
     </Screen>
