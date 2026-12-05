@@ -25,7 +25,7 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 const AUTO_SEND_MAX_TIER = 3
 
 export const debtRecoveryEngine = inngest.createFunction(
-  { id: 'debt-recovery-engine', retries: 3, concurrency: { limit: 10 }, triggers: [{ event: 'adminos/invoice.overdue' }] },
+  { id: 'debt-recovery-engine', retries: 3, concurrency: { limit: 5 }, triggers: [{ event: 'adminos/invoice.overdue' }] },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async ({ event, step }: any) => {
     const { invoice_id, tenant_id, manual } = event.data as { invoice_id: string; tenant_id: string; amount: number; days_overdue: number; manual?: boolean }
