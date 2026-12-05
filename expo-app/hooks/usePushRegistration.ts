@@ -19,9 +19,11 @@ Notifications.setNotificationHandler({
 /** Screens a push may open. Anything else in a payload is ignored. */
 const ROUTES = new Set(['/', '/leave', '/tasks', '/approvals', '/expenses', '/pay', '/notifications', '/announcements', '/handbook', '/inbox', '/clock'])
 
+const CHAT_ROUTE = /^\/hub\/[0-9a-f-]{36}$/
+
 function openFromNotification(data: unknown) {
   const route = (data as { route?: unknown } | null)?.route
-  if (typeof route === 'string' && ROUTES.has(route)) router.push(route as never)
+  if (typeof route === 'string' && (ROUTES.has(route) || CHAT_ROUTE.test(route))) router.push(route as never)
   else router.push('/notifications')
 }
 

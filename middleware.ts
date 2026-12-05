@@ -16,10 +16,9 @@ const PUBLIC_PATHS = [
   '/app',              // store links, opened from staff invite WhatsApps
   '/forgot-password',
   '/reset-password',   // the one-time token in the emailed link is the credential
-  // Inngest calls this with no session; its SDK verifies the request signature
-  // with INNGEST_SIGNING_KEY. It was behind the login wall (401), so no
-  // background job could be synced or run.
-  '/api/inngest',
+  // '/api/inngest' is deliberately NOT public yet (5 Dec 2026): adding it
+  // switches on every background job against real data. See the open-items list
+  // in BUILD_JOURNEY_ADMINOS.md before adding it back.
   '/unsubscribe',      // email footer link; the signed token is the credential
   '/api/unsubscribe',  // same token, also the mail apps' one-click POST
 ]

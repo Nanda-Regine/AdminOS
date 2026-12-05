@@ -139,6 +139,10 @@ export const ACTIONS = {
   // Email Studio drafts with the Pen agent, an orchestrator persona that reads
   // business data — same requirement as the other orchestrator agents.
   'email.drafts':         'view_analytics',
+  // Staff chat (the Hub). Any member may chat; which chats they can read is
+  // decided by participation (lib/hub/rules.ts), never by permission.
+  'hub.use':              MEMBER,
+  'hub.broadcast':        'send_broadcasts',     // post in the announcements channel
 
   // ── Ops ─────────────────────────────────────────────────────────────────
   // Tasks have no dedicated permission yet (see memory
