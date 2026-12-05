@@ -1,3 +1,4 @@
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendWhatsAppMessage } from '@/lib/whatsapp/send'
@@ -54,7 +55,8 @@ export const debtRecoveryEngine = inngest.createFunction(
       return {
         invoice: invoiceRes.data,
         tenant: tenantRes.data,
-        phoneNumberId: process.env.META_PHONE_NUMBER_ID!,
+        // null while WhatsApp is off: the run stops before spending an AI call.
+        phoneNumberId: WHATSAPP_ENABLED ? process.env.META_PHONE_NUMBER_ID! : null,
         wabaId: phoneRes.data?.waba_id,
       }
     })
@@ -190,7 +192,7 @@ export const debtRecoveryEngine = inngest.createFunction(
           title: "Reminder due, but it can't be sent automatically",
           body: !inv.contact_phone
             ? `${inv.contact_name ?? 'A customer'} has no phone number on file, so the reminder for R${owed.toFixed(2)} can't be sent. Add a number or contact them directly.`
-            : `WhatsApp isn't connected yet, so the reminder for ${inv.contact_name ?? 'a customer'} (R${owed.toFixed(2)}) can't be sent automatically.`,
+            : `Automatic sending isn't available, so please send the reminder for ${inv.contact_name ?? 'a customer'} (R${owed.toFixed(2)}) yourself.`,
           actionUrl: '/dashboard/invoices',
           dedupeKey: `recovery-cannot-send-${invoice_id}`,
           dedupeHours: 72,

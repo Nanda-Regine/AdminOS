@@ -3988,3 +3988,13 @@ This replaces the 21 August build list, the Session 16 queue, the 3 December han
 - Business depth: job costing, asset register, purchase orders, client portal approve and pay, B-BBEE affidavit, formalisation screen, POPIA export per contact, payment links (needs legal advice).
 - Quality: write routes without audit, empty states, unpaged lists, routes with no screen (public booking, loyalty, goals, projects).
 - Slow connections: offline page, landing page weight, first dashboard load.
+
+### Update, 5 December (second release): WhatsApp sending off, background jobs on
+Owner approved the data counts, the jobs, the Hub migration and merges.
+- Counts before switching on: 17 tenants; 0 account-deletion requests; 0 active sequence enrolments; 4 pending `document_uploaded` queue rows (August and September); 26 open past-due invoices across 10 tenants; 0 tenants with their own WhatsApp line.
+- `lib/whatsapp/enabled.ts` is `false`: every send throws, tenant sender returns none, owner alerts skip WhatsApp, debt recovery stops before any AI spend, cold-lead auto-send becomes drafts.
+- Unregistered (WhatsApp-only): wellness fan-out, NPS, booking reminders, sequences, Reach. Their screens still exist and can queue work nothing will run: remove or replace them next.
+- `/api/inngest` is public again.
+- Retry check: `payrollReminder` has one step per tenant and a dedupe key; `streakChecker` and `impactSnapshot` send nothing, so a rerun is harmless. `impactSnapshot` still counts a missing `women_owned` column.
+- This supersedes "Next, in order" items 1 and 2 above.
+

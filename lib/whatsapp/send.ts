@@ -8,6 +8,8 @@ export type MetaTemplateComponent = {
   parameters: Array<{ type: 'text'; text: string }>
 }
 
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
+
 const META_API_BASE = 'https://graph.facebook.com/v19.0'
 
 function getAccessToken(): string {
@@ -17,6 +19,9 @@ function getAccessToken(): string {
 }
 
 async function metaPost(url: string, body: unknown): Promise<unknown> {
+  // Throw rather than pretend: callers must never record a message as sent.
+  if (!WHATSAPP_ENABLED) throw new Error('[WhatsApp] sending is switched off')
+
   const res = await fetch(url, {
     method: 'POST',
     headers: {

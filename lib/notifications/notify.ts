@@ -15,6 +15,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendWhatsApp } from '@/lib/whatsapp/send'
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
 import { whatsappAllowed, isQuietNow } from '@/lib/notifications/delivery'
 
@@ -120,7 +121,7 @@ export async function notifyContact(
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 function isSendableWhatsApp(): boolean {
-  return Boolean(process.env.META_PHONE_NUMBER_ID && process.env.META_WHATSAPP_ACCESS_TOKEN)
+  return Boolean(WHATSAPP_ENABLED && process.env.META_PHONE_NUMBER_ID && process.env.META_WHATSAPP_ACCESS_TOKEN)
 }
 
 async function tenantSettings(tenantId: string): Promise<Record<string, unknown>> {
