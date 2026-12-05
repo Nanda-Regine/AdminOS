@@ -4005,3 +4005,8 @@ Owner approved the data counts, the jobs, the Hub migration and merges.
 - `notifyTenant` now pushes to the phones of permitted users (respects quiet hours and per-type opt-out).
 - Still mentioning WhatsApp: dashboard screens, `/demo`, onboarding wording, AI prompts, settings, sequences and Reach screens, plan limits.
 - Store submission still needs: Firebase and push credentials, reviewer logins, screenshots from a real device, store account verification, a first EAS build (none has run).
+
+### Where things stand, end of 5 December
+- Live on `main`: email system, password reset, privacy corrections, WhatsApp sending off, background jobs registered with Inngest (watch the first runs), phone alerts, WhatsApp offers removed from public pages.
+- `feat/hub-complete`: `main` merged in, CI green. **Blocked on its migration** `20261204_hub_chat_tools.sql`: `SUPABASE_ACCESS_TOKEN` in `.env.local` returns 401. Apply it in the SQL editor or with a new token, then merge.
+- No EAS build has run yet. A store build should follow the Hub merge.

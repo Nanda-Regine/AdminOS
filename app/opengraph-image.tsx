@@ -61,7 +61,7 @@ export default function Image() {
             margin: '0 0 16px 0',
           }}
         >
-          One AI system that runs your business.
+          Your whole business in one app.
         </p>
         <p
           style={{
