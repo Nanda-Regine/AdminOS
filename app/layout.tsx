@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/react'
-import { SpeedInsights } from '@vercel/speed-insights/next'
 import { CookieConsent } from '@/components/CookieConsent'
 import { PostHogAnalytics } from '@/components/providers/PostHogAnalytics'
 import { GoogleTagManager } from '@/components/providers/GoogleTagManager'
@@ -158,8 +156,6 @@ export default function RootLayout({
         <CookieConsent />
         <GoogleTagManager />
         <PostHogAnalytics apiKey={process.env.POSTHOG_TOKEN} />
-        {process.env.VERCEL && <Analytics />}
-        {process.env.VERCEL && <SpeedInsights />}
         <script dangerouslySetInnerHTML={{ __html: `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}` }} />
               <script src="/mm-feedback.js" data-app="adminos" data-hide-on="/dashboard/onboarding,/demo" defer></script>
               <script src="https://js.sentry-cdn.com/e6fa52ca2fd75d19fee0898327795fbf.min.js" crossOrigin="anonymous"></script>
