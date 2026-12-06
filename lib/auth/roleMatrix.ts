@@ -82,6 +82,8 @@ export type Requirement = Permission | typeof MEMBER
  * and extends its block before migrating routes onto withRoute.
  */
 export const ACTIONS = {
+  // ── Observability ────────────────────────────────────────────────────────
+  'observe.report':       MEMBER,              // a browser reporting its own crash or page view
   // ── Money ────────────────────────────────────────────────────────────────
   'invoices.read':        'manage_invoices',
   'invoices.write':       'manage_invoices',

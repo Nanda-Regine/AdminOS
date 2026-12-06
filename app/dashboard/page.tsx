@@ -12,6 +12,7 @@ import { getDailyBrief } from '@/lib/signals/brief'
 import { getSetupState } from '@/lib/tenant/setup-state'
 import { BriefCard } from './BriefCard'
 import { MyDay } from './MyDay'
+import { SystemStrip } from '@/components/dashboard/SystemStrip'
 import { getContext } from '@/lib/auth/context'
 import { sastDate, sastHour, sastMonthStartUTC, sastDateLabel, greetingFor } from '@/lib/time/sast'
 import { allRows } from '@/lib/supabase/fetchAll'
@@ -256,6 +257,7 @@ export default async function CommandCenter() {
               </p>
             )}
             {brief && <BriefCard text={brief.text} generatedAt={brief.generatedAt} />}
+            {may('manage_settings') && <div className="mt-3"><SystemStrip tenantId={tenantId} /></div>}
           </div>
         </div>
 
