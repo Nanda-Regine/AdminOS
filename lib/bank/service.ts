@@ -4,6 +4,7 @@ import { unwrap, conflict, badRequest } from '@/lib/api/withRoute'
 import { OWED_INVOICE_STATUSES, outstanding } from '@/lib/invoices/status'
 import { recordInvoicePayment, type RecordedPayment } from '@/lib/invoices/recordPayment'
 import { parseBankStatement, type ParsedBankRow } from '@/lib/bank/parseStatement'
+import { parseOfx, looksLikeOfx } from '@/lib/bank/parseOfx'
 import { suggestCategory, vendorKey, type TenantRule, type BankDirection } from '@/lib/bank/categorise'
 import { suggestMatches, type OpenInvoice, type Suggestion } from '@/lib/bank/reconcile'
 import { isValidKey } from '@/lib/finance/chartOfAccounts'
@@ -104,7 +105,8 @@ export interface StatementPreview {
 }
 
 export function parseOrThrow(text: string) {
-  const parsed = parseBankStatement(text)
+  // CSV or OFX/QFX, told apart by what is inside the file, never by its name.
+  const parsed = looksLikeOfx(text) ? parseOfx(text) : parseBankStatement(text)
   if (parsed.error) throw badRequest(parsed.error)
   if (parsed.rows.length > MAX_STATEMENT_ROWS) {
     throw badRequest(`That statement has ${parsed.rows.length} lines. Please upload it in parts of up to ${MAX_STATEMENT_ROWS}.`)
