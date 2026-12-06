@@ -158,6 +158,8 @@ export interface CreativeAsset {
   cloudinary_public_id: string | null
   cloudinary_url: string | null
   cloudinary_resource_type: string | null
+  r2_key: string | null
+  content_type: string | null
   file_size_bytes: number | null
   external_url: string | null
   external_provider: string | null

@@ -16,7 +16,11 @@
   // Was vercel.json: 0 3 * * * /api/health (UTC)
   "triggers": { "crons": ["0 3 * * *"] },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "adminos" }],
-  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "adminos-inc-cache" }],
+  "r2_buckets": [
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "adminos-inc-cache" },
+    // Our own file storage (replaces Cloudinary). Created 2026-12-06.
+    { "binding": "FILES", "bucket_name": "adminos-files" }
+  ],
   "durable_objects": {
     "bindings": [
       { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },

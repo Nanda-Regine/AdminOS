@@ -26,7 +26,7 @@ const STATUS_VARIANT: Record<CreativeAssetStatus, 'gray' | 'blue' | 'yellow' | '
   delivered: 'green',
 }
 
-const MAX_HOSTED_BYTES = 100 * 1024 * 1024 // keep in sync with upload-signature/route.ts
+const MAX_HOSTED_BYTES = 100 * 1024 * 1024 // keep in sync with lib/storage/media.ts
 
 type Contact = { id: string; name: string }
 
@@ -116,54 +116,13 @@ export default function CreativeAssetsPage() {
     setSaving(true)
     setProgress(`Uploading ${file.name}...`)
     try {
-      const resourceType = file.type.startsWith('image/') ? 'image' : 'video'
-      const sigRes = await fetch('/api/creative-assets/upload-signature', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resourceType }),
-      })
-      if (!sigRes.ok) {
-        const err = await sigRes.json().catch(() => ({}))
-        setProgress(`Error: ${err.error ?? 'Could not start upload'}`)
-        return
-      }
-      const sig = await sigRes.json()
-
-      const form = new FormData()
-      form.append('file', file)
-      form.append('api_key', sig.apiKey)
-      form.append('timestamp', String(sig.timestamp))
-      form.append('signature', sig.signature)
-      form.append('folder', sig.folder)
-
-      const uploadRes = await fetch(
-        `https://api.cloudinary.com/v1_1/${sig.cloudName}/${sig.resourceType}/upload`,
-        { method: 'POST', body: form }
-      )
-      const uploaded = await uploadRes.json()
-      if (!uploadRes.ok) {
-        setProgress(`Upload failed: ${uploaded.error?.message ?? 'unknown error'}`)
-        return
-      }
-
-      const saveRes = await fetch('/api/creative-assets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          storage_mode: 'hosted',
-          title: title.trim(),
-          category,
-          contact_id: contactId || null,
-          notes: notes.trim() || null,
-          cloudinary_public_id: uploaded.public_id,
-          cloudinary_url: uploaded.secure_url,
-          cloudinary_resource_type: uploaded.resource_type,
-          file_size_bytes: uploaded.bytes,
-        }),
-      })
-      if (!saveRes.ok) {
-        const err = await saveRes.json().catch(() => ({}))
-        setProgress(`Uploaded, but couldn't save the record: ${err.error ?? 'unknown error'}`)
+      const qs = new URLSearchParams({ title: title.trim(), category, name: file.name })
+      if (contactId) qs.set('contact_id', contactId)
+      if (notes.trim()) qs.set('notes', notes.trim())
+      const res = await fetch(`/api/creative-assets/upload?${qs}`, { method: 'PUT', body: file })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        setProgress(`Upload failed: ${err.error ?? 'please try again'}`)
         return
       }
 
@@ -191,7 +150,9 @@ export default function CreativeAssetsPage() {
   }
 
   const openAsset = (asset: CreativeAsset) => {
-    const url = asset.storage_mode === 'hosted' ? asset.cloudinary_url : asset.external_url
+    const url = asset.storage_mode === 'hosted'
+      ? (asset.r2_key ? `/api/creative-assets/${asset.id}/file` : asset.cloudinary_url)
+      : asset.external_url
     if (url) window.open(url, '_blank')
   }
 
