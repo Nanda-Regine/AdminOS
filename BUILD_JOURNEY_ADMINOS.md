@@ -4082,7 +4082,7 @@ Owner direction: replace third-party dependencies with our own where it makes se
 - A concurrent session shares this working folder. `git add -A <dir>` swept two of its unfinished files into a commit and broke CI (missing `BottomNav`). Fixed by restoring them in the index only. **Always `git add` explicit paths.**
 
 ### Re-audit after the touch-target and layout-shift deploy — 6 December 2026
-Production at 360×740, same 17 pages, read-only (`scripts/ux-audit.mjs`). First 12 pages were in when this was written; the rest are to be added from `report.json` once the run finishes.
+Production at 360×740, same 17 pages, read-only (`scripts/ux-audit.mjs`). Remaining five pages: tasks 15 → 11, compliance 10 → 7, settings 23 → 19, getting-started 23 → 20, health 4 → 1 small targets; layout shift 0 on all. No overflow, unlabelled controls or console errors on any of the 17 pages.
 
 | Page | Small targets before → after | Layout shift before → after |
 |---|---|---|
@@ -4102,4 +4102,4 @@ Production at 360×740, same 17 pages, read-only (`scripts/ux-audit.mjs`). First
 - Both poor layout-shift scores are fixed (invoices 0, bank 0.03).
 - Still no horizontal overflow, unlabelled controls or console errors on any page.
 - **Dashboard home is still slow on the first request** (TTFB 5.6s, LCP 7.7s; was 8.3s and 9.7s). Every other page answers in 0.3 to 1.0s, so it is specific to that page's first load. Next step: time the cockpit queries (`getContext`, the brief and setup state, and the `Promise.all` block in `app/dashboard/page.tsx`) with a warm and a cold Worker, and consider streaming the page in `Suspense` sections so the greeting and "Needs You Now" paint before the slower panels.
-- **Remaining small targets** are in-page links and chips. Money (13) and home (17) are the biggest; find them from `smallEx` in `report.json`, then fix at the component level, not page by page.
+- **Remaining small targets (from `smallEx`):** getting-started language chips (~62×30), settings form inputs (38px), dashboard home buttons and links (recovery-queue button 36px, "Full health" link 16px, "Owed to you" row 20px), money action buttons (36px), tasks "To Do →" move buttons (62×26). Fixing in the next change, shared input first.
