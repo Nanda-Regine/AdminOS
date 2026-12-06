@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { withRoute, RouteError } from '@/lib/api/withRoute'
 import { enrolInSequence, ENROL_MESSAGES } from '@/lib/reach/sequences'
 
@@ -16,6 +17,8 @@ export const POST = withRoute({
   resourceType: 'sequence_enrollment',
   status: 201,
 }, async ({ ctx, body, params }) => {
+  if (!WHATSAPP_ENABLED) throw new RouteError(410, 'This feature sent over WhatsApp, which AdminOS no longer uses, so nothing was queued.', 'channel_retired')
+
   const r = await enrolInSequence(ctx.tenantId, params.id, body.phone)
   if (!r.ok) throw new RouteError(STATUS[r.reason], ENROL_MESSAGES[r.reason], r.reason)
   return { id: r.id }

@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { withRoute, unwrap } from '@/lib/api/withRoute'
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
+import { withRoute, unwrap, RouteError } from '@/lib/api/withRoute'
 import { createSequenceSchema, normaliseSteps } from '@/lib/reach/sequenceSchema'
 
 export const runtime = 'nodejs'
@@ -32,6 +33,8 @@ export const POST = withRoute({
   resourceType: 'whatsapp_sequence',
   status: 201,
 }, async ({ ctx, body }) => {
+  if (!WHATSAPP_ENABLED) throw new RouteError(410, 'This feature sent over WhatsApp, which AdminOS no longer uses, so nothing was queued.', 'channel_retired')
+
   return unwrap(await supabaseAdmin
     .from('whatsapp_sequences')
     .insert({
