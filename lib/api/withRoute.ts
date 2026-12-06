@@ -25,7 +25,7 @@ import { getContext, type Context } from '@/lib/auth/context'
 import { can } from '@/lib/auth/roleMatrix'
 import { writeAuditLog, getClientIp } from '@/lib/security/audit'
 import { checkRateLimit } from '@/lib/security/rateLimit'
-import { getPostHogServer } from '@/lib/posthog/server'
+import { captureError } from '@/lib/observe/server'
 import { createRouteFactory } from '@/lib/api/handler'
 
 export { RouteError, notFound, badRequest, conflict, unwrap } from '@/lib/api/handler'
@@ -50,10 +50,11 @@ export const withRoute = createRouteFactory<Context>({
 
   async report(error, info) {
     console.error('[withRoute]', info, error)
-    const ph = getPostHogServer()
-    if (!ph) return
-    ph.captureException(error as Error, (info.userId as string | undefined) ?? undefined, info)
-    await ph.flush()
+    await captureError(error, {
+      source: 'api',
+      route: (info.route ?? info.path ?? info.action) as string | undefined,
+      tenantId: info.tenantId as string | undefined,
+    })
   },
 
   async rateLimit(key, identifier) {

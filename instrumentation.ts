@@ -7,8 +7,8 @@ export async function register() {
 
 /**
  * Next.js central server-error hook — fires for every uncaught error in a
- * Server Component, route handler, or server action. Ships it to PostHog so
- * production failures are visible instead of silent. Best-effort; guarded.
+ * Server Component, route handler, or server action. Records it in our own
+ * app_errors table so production failures are visible instead of silent. Best-effort; guarded.
  */
 export async function onRequestError(
   err: unknown,
@@ -16,17 +16,8 @@ export async function onRequestError(
   context: { routerKind?: string; routePath?: string; routeType?: string; renderSource?: string },
 ): Promise<void> {
   try {
-    const { getPostHogServer } = await import('./lib/posthog/server')
-    const ph = getPostHogServer()
-    if (!ph) return
-    ph.captureException(err as Error, undefined, {
-      path: request?.path,
-      method: request?.method,
-      route: context?.routePath,
-      route_type: context?.routeType,
-      render_source: context?.renderSource,
-    })
-    await ph.flush()
+    const { captureError } = await import('./lib/observe/server')
+    await captureError(err, { source: 'api', route: context?.routePath ?? request?.path })
   } catch {
     /* never let error reporting throw inside the error hook */
   }

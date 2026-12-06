@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { reportClientError } from '@/lib/observe/client'
 import { Button } from '@/components/ui/button'
 
 export default function DashboardError({
@@ -12,6 +13,7 @@ export default function DashboardError({
 }) {
   useEffect(() => {
     console.error('[AdminOS] Dashboard error:', error)
+    reportClientError(error, 'dashboard')
   }, [error])
 
   return (

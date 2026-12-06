@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
 import { CookieConsent } from '@/components/CookieConsent'
-import { PostHogAnalytics } from '@/components/providers/PostHogAnalytics'
+import { OwnAnalytics } from '@/components/providers/OwnAnalytics'
 import { GoogleTagManager } from '@/components/providers/GoogleTagManager'
 import './globals.css'
 
@@ -155,10 +155,9 @@ export default function RootLayout({
         {children}
         <CookieConsent />
         <GoogleTagManager />
-        <PostHogAnalytics apiKey={process.env.POSTHOG_TOKEN} />
+        <OwnAnalytics />
         <script dangerouslySetInnerHTML={{ __html: `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}` }} />
               <script src="/mm-feedback.js" data-app="adminos" data-hide-on="/dashboard/onboarding,/demo" defer></script>
-              <script src="https://js.sentry-cdn.com/e6fa52ca2fd75d19fee0898327795fbf.min.js" crossOrigin="anonymous"></script>
       </body>
     </html>
   )
