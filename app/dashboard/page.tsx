@@ -31,11 +31,18 @@ function daysUntil(d: string | null): number | null {
 }
 const isTodayISO = (iso: string, todayISO: string) => (iso ?? '').slice(0, 10) === todayISO
 
-export default async function CommandCenter() {
-  const user = await getCurrentUser()
+export default async function CommandCenter({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  // Diagnostics: /dashboard?timing=1 shows how long each read took (owners only; durations, no data).
+  const T0 = performance.now()
+  const T: Record<string, number> = {}
+  const t = <X,>(k: string, p: PromiseLike<X>): Promise<X> => {
+    const s0 = performance.now()
+    return Promise.resolve(p).then(r => { T[k] = Math.round(performance.now() - s0); return r })
+  }
+  const user = await t('getCurrentUser', getCurrentUser())
   if (!user) redirect('/login')
 
-  const ctx = await getContext()
+  const ctx = await t('getContext', getContext())
   if (!ctx) redirect('/login')
   const firstName = user.user_metadata?.full_name?.split(' ')[0] || user.email?.split('@')[0] || 'there'
 
@@ -54,25 +61,25 @@ export default async function CommandCenter() {
   const days1Ago = new Date(Date.now() - 24 * 3600000).toISOString()
 
   // Independent of the cockpit queries below: start now, await at the end.
-  const briefAndSetup = Promise.all([getDailyBrief(tenantId), getSetupState(tenantId)])
+  const briefAndSetup = Promise.all([t('brief(redis)', getDailyBrief(tenantId)), t('setupState', getSetupState(tenantId))])
 
   const [
     invRes, expRes, prodRes, staffRes, leaveRes, contractRes, bookingRes,
     taskRes, convRes, goalRes, complianceRes, auditRes,
   ] = await Promise.all([
     // Owed only — neq('paid') also counted drafts and cancelled invoices as receivables.
-    allRows((lo, hi) => supabaseAdmin.from('invoices').select('amount, amount_paid, status, due_date, contact_name, created_at, recovery_status').eq('tenant_id', tenantId).in('status', [...OWED_INVOICE_STATUSES]).is('deleted_at', null).order('id').range(lo, hi)),
-    allRows((lo, hi) => supabaseAdmin.from('expenses').select('amount, status, paid_at, created_at').is('deleted_at', null).eq('tenant_id', tenantId).order('id').range(lo, hi)),
-    supabaseAdmin.from('products').select('name, current_stock, reorder_level, cost_price, active').is('deleted_at', null).eq('tenant_id', tenantId),
-    supabaseAdmin.from('staff').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('tenant_id', tenantId).eq('active', true),
-    supabaseAdmin.from('leave_requests').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('tenant_id', tenantId).eq('status', 'pending'),
-    supabaseAdmin.from('contracts').select('status, end_date').is('deleted_at', null).eq('tenant_id', tenantId),
-    supabaseAdmin.from('bookings').select('status, start_at').is('deleted_at', null).eq('tenant_id', tenantId).gte('start_at', todayISO),
-    supabaseAdmin.from('tasks').select('status, due_date, priority').eq('tenant_id', tenantId).is('deleted_at', null).not('status', 'in', '("done","completed","cancelled")'),
-    supabaseAdmin.from('conversations').select('status, sentiment').eq('tenant_id', tenantId).eq('status', 'open'),
-    supabaseAdmin.from('goals').select('title, progress_pct, status, quarter').is('deleted_at', null).eq('tenant_id', tenantId).eq('status', 'active').order('created_at', { ascending: false }).limit(4),
-    supabaseAdmin.from('compliance_items').select('title, due_date, status, penalty_description').is('deleted_at', null).eq('tenant_id', tenantId).neq('status', 'completed'),
-    supabaseAdmin.from('audit_log').select('action, resource_type, created_at').eq('tenant_id', tenantId).gte('created_at', days1Ago).order('created_at', { ascending: false }).limit(200),
+    t('invoices', allRows((lo, hi) => supabaseAdmin.from('invoices').select('amount, amount_paid, status, due_date, contact_name, created_at, recovery_status').eq('tenant_id', tenantId).in('status', [...OWED_INVOICE_STATUSES]).is('deleted_at', null).order('id').range(lo, hi))),
+    t('expenses', allRows((lo, hi) => supabaseAdmin.from('expenses').select('amount, status, paid_at, created_at').is('deleted_at', null).eq('tenant_id', tenantId).order('id').range(lo, hi))),
+    t('products', supabaseAdmin.from('products').select('name, current_stock, reorder_level, cost_price, active').is('deleted_at', null).eq('tenant_id', tenantId)),
+    t('staffCount', supabaseAdmin.from('staff').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('tenant_id', tenantId).eq('active', true)),
+    t('leaveCount', supabaseAdmin.from('leave_requests').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('tenant_id', tenantId).eq('status', 'pending')),
+    t('contracts', supabaseAdmin.from('contracts').select('status, end_date').is('deleted_at', null).eq('tenant_id', tenantId)),
+    t('bookings', supabaseAdmin.from('bookings').select('status, start_at').is('deleted_at', null).eq('tenant_id', tenantId).gte('start_at', todayISO)),
+    t('tasks', supabaseAdmin.from('tasks').select('status, due_date, priority').eq('tenant_id', tenantId).is('deleted_at', null).not('status', 'in', '("done","completed","cancelled")')),
+    t('conversations', supabaseAdmin.from('conversations').select('status, sentiment').eq('tenant_id', tenantId).eq('status', 'open')),
+    t('goals', supabaseAdmin.from('goals').select('title, progress_pct, status, quarter').is('deleted_at', null).eq('tenant_id', tenantId).eq('status', 'active').order('created_at', { ascending: false }).limit(4)),
+    t('compliance', supabaseAdmin.from('compliance_items').select('title, due_date, status, penalty_description').is('deleted_at', null).eq('tenant_id', tenantId).neq('status', 'completed')),
+    t('auditLog', supabaseAdmin.from('audit_log').select('action, resource_type, created_at').eq('tenant_id', tenantId).gte('created_at', days1Ago).order('created_at', { ascending: false }).limit(200)),
   ])
 
   const invoices = invRes.data ?? []
@@ -122,6 +129,7 @@ export default async function CommandCenter() {
   // Signals are published by the money / sales / ops / people / governance
   // pages, not here: publishing on every dashboard view cost 5 Redis writes and
   // 5 upserts per load and nothing reads them. Only `mode` is needed here.
+  const timing = (await searchParams)?.timing === '1'
   const mode = financeMode({ netPosition, runwayMonths, arStuck })
   const [brief, setup] = await briefAndSetup
   // ── NEEDS YOU NOW (the decision queue — OODA "act") ───────────────────────
@@ -219,6 +227,7 @@ export default async function CommandCenter() {
   return (
     <div className="animate-fade-in">
       <TopBar title="Command Center" subtitle={dateStr} />
+      {timing && <pre className="p-3 text-xs" data-testid="timing">{JSON.stringify({ ...T, total: Math.round(performance.now() - T0) })}</pre>}
 
       <div className="p-4 md:p-6 space-y-6">
 
