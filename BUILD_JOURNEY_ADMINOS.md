@@ -4080,3 +4080,26 @@ Owner direction: replace third-party dependencies with our own where it makes se
 
 ### Lessons
 - A concurrent session shares this working folder. `git add -A <dir>` swept two of its unfinished files into a commit and broke CI (missing `BottomNav`). Fixed by restoring them in the index only. **Always `git add` explicit paths.**
+
+### Re-audit after the touch-target and layout-shift deploy — 6 December 2026
+Production at 360×740, same 17 pages, read-only (`scripts/ux-audit.mjs`). First 12 pages were in when this was written; the rest are to be added from `report.json` once the run finishes.
+
+| Page | Small targets before → after | Layout shift before → after |
+|---|---|---|
+| Dashboard home | 20 → 17 | 0 → 0 |
+| Invoices | 6 → 3 | **0.36 → 0** |
+| Contacts | 7 → 3 | 0 → 0 |
+| Money | 16 → 13 | 0 → 0 |
+| Bank | 11 → 8 | **0.36 → 0.03** |
+| Cashflow | 3 → 0 | 0 → 0 |
+| Expenses | 8 → 4 | 0 → 0 |
+| Payroll | 6 → 2 | 0 → 0 |
+| Staff | 4 → 0 | 0 → 0 |
+| Inventory | 7 → 3 | 0 → 0 |
+| Bookings | 4 → 1 | 0 → 0 |
+| Inbox | 4 → 1 | 0 → 0 |
+
+- Both poor layout-shift scores are fixed (invoices 0, bank 0.03).
+- Still no horizontal overflow, unlabelled controls or console errors on any page.
+- **Dashboard home is still slow on the first request** (TTFB 5.6s, LCP 7.7s; was 8.3s and 9.7s). Every other page answers in 0.3 to 1.0s, so it is specific to that page's first load. Next step: time the cockpit queries (`getContext`, the brief and setup state, and the `Promise.all` block in `app/dashboard/page.tsx`) with a warm and a cold Worker, and consider streaming the page in `Suspense` sections so the greeting and "Needs You Now" paint before the slower panels.
+- **Remaining small targets** are in-page links and chips. Money (13) and home (17) are the biggest; find them from `smallEx` in `report.json`, then fix at the component level, not page by page.
