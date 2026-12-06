@@ -56,7 +56,11 @@
     for (var i = 0; i < HIDE_ON.length; i++) if (p.indexOf(HIDE_ON[i]) === 0) return true
     return false
   }
-  function applyVisibility() { if (!open) btn.style.display = hiddenHere() ? 'none' : 'block' }
+  function applyVisibility() {
+    // On dashboard routes below md the bottom nav bar occupies the screen edge; lift clear of it.
+    btn.classList.toggle('mm-fb-lift', location.pathname.indexOf('/dashboard') === 0)
+    if (!open) btn.style.display = hiddenHere() ? 'none' : 'block'
+  }
 
   // Next.js client-side navigation does not fire popstate on pushState, so the
   // history methods are patched to re-evaluate on every in-app route change.
@@ -74,7 +78,8 @@
       'font-size:0!important;padding:0!important;width:44px!important;height:44px!important;' +
       'display:flex!important;align-items:center;justify-content:center;' +
       'right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;' +
-    '}#mm-fb-btn::before{content:"💬";font-size:18px;line-height:1}}'
+    '}#mm-fb-btn::before{content:"💬";font-size:18px;line-height:1}}' +
+    '@media (max-width:767px){#mm-fb-btn.mm-fb-lift{bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}}'
   document.head.appendChild(css)
 
   function close() { open = false; if (panel) panel.remove(); panel = null; applyVisibility() }
