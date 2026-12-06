@@ -18,13 +18,8 @@ import { payslipDistributionFunction }                     from '@/inngest/funct
 import { contextualTriggerFunction }                       from '@/inngest/functions/contextualTrigger'
 import { formalizationNudgeFunction }                      from '@/inngest/functions/formalizationNudge'
 import { achievementCheckerFunction }                      from '@/inngest/functions/achievementChecker'
-import { cashflowForecastFunction }                        from '@/inngest/functions/cashflowForecast'
 import { sopAcknowledgementFunction }                      from '@/inngest/functions/sopAcknowledgement'
 import { socialSyncFunction }                              from '@/inngest/functions/socialSync'
-import { fanOutBriefCron }                                 from '@/inngest/functions/fanOutBrief'
-import { fanOutHealthScoreCron }                           from '@/inngest/functions/fanOutHealthScore'
-import { fanOutDebtRecoveryCron }                          from '@/inngest/functions/fanOutDebtRecovery'
-import { licenseRemindersCronFunction }                    from '@/inngest/functions/licenseRemindersCron'
 import { complianceCalendarRollFunction }                   from '@/inngest/functions/complianceCalendarRoll'
 import { signalRefreshCron, signalRefreshEngine }          from '@/inngest/functions/signalRefresh'
 import { accountDeletionPurgeCron }                         from '@/inngest/functions/accountDeletionPurge'
@@ -36,7 +31,9 @@ import { bookingReminderFunction }                       from '@/inngest/functio
 import { npsReminderFunction, onNPSSurveySent }          from '@/inngest/functions/npsReminder'
 
 // Moved to our own scheduler (lib/scheduler/registry.ts), so deliberately NOT registered
-// here: trial-expiry-cron, benchmark-calculate-weekly, loyalty-expiry-year-end.
+// here: trial-expiry-cron, benchmark-calculate-weekly, loyalty-expiry-year-end,
+// fan-out-brief-cron, fan-out-health-score-cron, fan-out-debt-recovery-cron,
+// cashflow-forecast-weekly, license-reminders-cron.
 
 // Not registered since WhatsApp was dropped (5 December 2026): wellness
 // check-ins, sequences and Reach. Booking reminders and NPS surveys now send
@@ -67,18 +64,13 @@ export const { GET, POST, PUT } = serve({
     contextualTriggerFunction,
     formalizationNudgeFunction,
     achievementCheckerFunction,
-    cashflowForecastFunction,
     sopAcknowledgementFunction,
     socialSyncFunction,
     // Scheduled crons (all managed by Inngest — no Vercel crons needed)
     processQueueCron,
     escalateConversationsCron,
-    fanOutBriefCron,
-    fanOutHealthScoreCron,
-    fanOutDebtRecoveryCron,
     trialNudgeCron,
     accountDeletionPurgeCron,
-    licenseRemindersCronFunction,
     complianceCalendarRollFunction,
     // Autonomy-gated alert crons (the remaining tenant_autonomy_config decisions)
     lowStockAlertCron,
