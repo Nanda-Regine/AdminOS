@@ -4010,3 +4010,33 @@ This replaces the 21 August build list, the Session 16 queue, the 3 December han
 - Business depth: job costing, asset register, purchase orders, client portal approve and pay, B-BBEE affidavit, formalisation screen, POPIA export per contact, payment links (needs legal advice).
 - Quality: write routes without audit, empty states, unpaged lists, routes with no screen (public booking, loyalty, goals, projects).
 - Slow connections: offline page, landing page weight, first dashboard load.
+
+---
+
+## Mobile UX pass — 6 December 2026
+
+UX review of mobile fitness. Verdict: the Expo app is the strong mobile surface; the web dashboard was a desktop product fitted to a phone.
+
+### Done (code written, not yet deployed or checked on a real phone; `tsc` banned locally; TypeScript transpile syntax check only, no type-check or build)
+- **Bottom nav for the web dashboard on phones** (`components/dashboard/BottomNav.tsx`): Home, Money, Inbox, Tasks (first four the user may open, by the same industry and permission rules as the sidebar) plus "More", which opens the existing drawer. Main content gets bottom padding for the bar and the safe area.
+- **Safe areas:** `viewportFit: 'cover'` in `app/layout.tsx`; bottom bar pads with `env(safe-area-inset-bottom)`.
+- **Bookings week table** collapses to labelled cards below `md` (same pattern `DataTable` already uses).
+- **Marketing `MobileNav`:** menu and close buttons raised to 44px.
+- **PWA manifest:** added Tasks and Cash shortcuts.
+
+### Corrections to the first review
+- All 8 raw `<table>` pages already scroll sideways, and `DataTable` already stacks to cards on mobile. Only bookings was converted; payroll and health stay as scrolling tables because they are numeric comparisons.
+
+### Still open
+1. Real 360px audit of the new build: `node scripts/ux-audit.mjs` (targets prod, so run after deploy).
+2. Expenses "Recently Processed" table now cards on phones (done). Team and settings tables: convert if the audit shows they are hard to read.
+3. Needs design assets: separate maskable icon (logo inside the safe zone) and a narrow (portrait) install screenshot for the manifest.
+4. Sticky bottom action bars and bottom sheets instead of centred modals; swipe actions on list rows (approve, mark paid).
+5. Offline reads: service worker only caches dashboard pages for 1 hour (NetworkFirst); add cached today's tasks, recent invoices, cash summary, and a "last synced" stamp.
+6. Optimistic UI for approvals.
+7. Smart banner nudging mobile web users to install the Expo app once it is in the stores.
+8. Two-tap rule for owner money tasks (approve expense, send invoice, check cash, answer client) from the home screen.
+
+### Shipping note — 6 December 2026
+- Branch `feat/mobile-ux-pass`, cut from `origin/main` in its own worktree. A concurrent session's commit `9624fdc` on `feat/own-observability` had swept in three of these edits (dashboard layout importing `BottomNav`, `app/layout.tsx`, bookings) without the new `BottomNav.tsx` file, so that branch's build is broken until it gets the file or rebases onto this work.
+- Production deploy happens by merging to `main` (`cf-build` workflow builds and deploys to Cloudflare Workers). Status recorded below once merged.

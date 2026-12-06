@@ -20,6 +20,8 @@
   "shortcuts": [
     { "name": "Inbox", "url": "/dashboard/inbox", "description": "View incoming messages" },
     { "name": "Invoices", "url": "/dashboard/invoices", "description": "Manage outstanding invoices" },
-    { "name": "Documents", "url": "/dashboard/documents", "description": "Upload and analyse documents" }
+    { "name": "Documents", "url": "/dashboard/documents", "description": "Upload and analyse documents" },
+    { "name": "Tasks", "url": "/dashboard/tasks", "description": "See what needs doing today" },
+    { "name": "Cash", "url": "/dashboard/money", "description": "Check cash in and out" }
   ]
 }

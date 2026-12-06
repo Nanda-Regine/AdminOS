@@ -230,8 +230,8 @@ export default async function ExpensesPage() {
           <Card>
             <h3 className="font-semibold text-[var(--text-primary)] mb-4">Recently Processed</h3>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
+              <table className="w-full text-sm max-md:block">
+                <thead className="max-md:hidden">
                   <tr className="text-left text-xs text-[var(--text-muted)] border-b border-[var(--border)]">
                     <th className="pb-2 font-medium">Staff</th>
                     <th className="pb-2 font-medium">Category</th>
@@ -240,25 +240,25 @@ export default async function ExpensesPage() {
                     <th className="pb-2 font-medium">Submitted</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody className="divide-y divide-[var(--border)] max-md:block">
                   {processed.map((claim) => {
                     const staffName = (claim.staff as unknown as { full_name: string } | null)?.full_name || 'Staff'
                     return (
-                      <tr key={claim.id} className="hover:bg-[var(--surface-hover)]">
-                        <td className="py-2 font-medium text-[var(--text-primary)]">{staffName}</td>
-                        <td className="py-2 capitalize text-[var(--text-muted)]">{claim.category || 'Other'}</td>
-                        <td className="py-2 font-medium text-[var(--text-primary)]">
+                      <tr key={claim.id} className="hover:bg-[var(--surface-hover)] max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-3">
+                        <td data-label="Staff" className="py-2 font-medium text-[var(--text-primary)] max-md:block max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">{staffName}</td>
+                        <td data-label="Category" className="py-2 capitalize text-[var(--text-muted)] max-md:block max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">{claim.category || 'Other'}</td>
+                        <td data-label="Amount" className="py-2 font-medium text-[var(--text-primary)] max-md:block max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">
                           R{Number(claim.amount).toLocaleString('en-ZA', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
                         </td>
-                        <td className="py-2">
+                        <td data-label="Status" className="py-2 max-md:block max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">
                           <Badge variant={claim.status === 'approved' ? 'green' : 'red'} className="capitalize">
                             {claim.status}
                           </Badge>
                         </td>
-                        <td className="py-2 text-[var(--text-muted)] text-xs">
+                        <td data-label="Submitted" className="py-2 text-[var(--text-muted)] text-xs max-md:block max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">
                           {claim.submitted_at
                             ? new Date(claim.submitted_at).toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg' })
                             : '—'}
