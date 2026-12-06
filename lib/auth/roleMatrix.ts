@@ -83,6 +83,7 @@ export type Requirement = Permission | typeof MEMBER
  */
 export const ACTIONS = {
   // ── Observability ────────────────────────────────────────────────────────
+  'push.web':             MEMBER,              // a user turning browser notifications on or off for themselves
   'observe.report':       MEMBER,              // a browser reporting its own crash or page view
   // ── Money ────────────────────────────────────────────────────────────────
   'invoices.read':        'manage_invoices',

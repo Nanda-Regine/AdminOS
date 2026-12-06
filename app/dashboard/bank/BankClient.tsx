@@ -143,15 +143,15 @@ export function BankClient({ hasLines }: { hasLines: boolean }) {
             <div className="min-w-0">
               <h2 className="font-semibold" style={{ color: 'var(--text-primary)' }}>Upload a bank statement</h2>
               <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                In your banking app choose Export → CSV (FNB, Capitec, ABSA, Standard Bank, Nedbank and TymeBank work). You see exactly what will happen before anything is saved.
+                In your banking app choose Export → CSV or OFX (FNB, Capitec, ABSA, Standard Bank, Nedbank and TymeBank work). You see exactly what will happen before anything is saved.
               </p>
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
             <label className="flex-1 min-w-0">
-              <span className="sr-only">Bank statement CSV file</span>
+              <span className="sr-only">Bank statement file (CSV or OFX)</span>
               <input
-                ref={fileRef} type="file" accept=".csv,.txt,text/csv"
+                ref={fileRef} type="file" accept=".csv,.txt,.ofx,.qfx,text/csv"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setError(null) }}
                 className="block w-full text-sm min-h-[44px] file:mr-3 file:rounded-lg file:border-0 file:px-4 file:py-2.5 file:font-medium file:cursor-pointer"
                 style={{ color: 'var(--text-secondary)' }}

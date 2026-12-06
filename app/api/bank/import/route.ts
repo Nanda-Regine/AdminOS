@@ -20,10 +20,10 @@ export const POST = withRoute({
 }, async ({ ctx, request, query, audit }) => {
   const form = await request.formData().catch(() => null)
   const file = form?.get('file')
-  if (!(file instanceof File)) throw badRequest('Choose a CSV file from your bank.')
+  if (!(file instanceof File)) throw badRequest('Choose a CSV or OFX file from your bank.')
   if (file.size === 0) throw badRequest('That file is empty.')
   if (file.size > MAX_STATEMENT_BYTES) throw badRequest('That file is over 2 MB. Export a shorter date range and try again.')
-  if (!/\.(csv|txt)$/i.test(file.name)) throw badRequest('Only CSV files are supported. In your banking app choose Export → CSV.')
+  if (!/\.(csv|txt|ofx|qfx)$/i.test(file.name)) throw badRequest('Only CSV or OFX files are supported. In your banking app choose Export → CSV or OFX.')
 
   const text = await file.text()
 
