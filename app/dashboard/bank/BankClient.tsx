@@ -127,6 +127,12 @@ export function BankClient({ hasLines }: { hasLines: boolean }) {
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-6">
+      {/* Reserve the summary row's space while it loads so the upload card below doesn't jump. */}
+      {!summary && hasLines && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4" aria-hidden>
+          {[0, 1, 2, 3].map(i => <Card key={i}><div className="p-4 h-[74px]" /></Card>)}
+        </div>
+      )}
       {summary && summary.lines > 0 && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           <Stat label="Money in" value={formatZAR(summary.moneyIn)} tone="var(--chip-green-fg)" />

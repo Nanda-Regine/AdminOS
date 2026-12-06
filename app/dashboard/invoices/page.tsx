@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card'
 import { redirect, notFound } from 'next/navigation'
 import { CreateInvoiceModal } from './CreateInvoiceModal'
 import { QuickSaleModal } from './QuickSaleModal'
-import { RecoveryReviewQueue } from '@/components/invoices/RecoveryReviewQueue'
+import { RecoveryReviewQueue, type ReviewInvoice } from '@/components/invoices/RecoveryReviewQueue'
 import { InvoicesTable, type InvoiceRow } from './InvoicesTable'
 import { formatZAR } from '@/lib/format'
 import { checkPermission } from '@/lib/auth/permissions'
@@ -51,7 +51,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   if (overdue === 'yes') listQ = listQ.in('status', [...OPEN_INVOICE_STATUSES]).lt('due_date', today)
   if (overdue === 'no') listQ = listQ.or(`due_date.gte.${today},due_date.is.null,status.not.in.(${OPEN_INVOICE_STATUSES.join(',')})`)
 
-  const [listRes, owed, { count: totalCount }, { data: contacts }, { data: products }, { data: tenant }] = await Promise.all([
+  const [listRes, owed, { count: totalCount }, { data: contacts }, { data: products }, { data: tenant }, { data: recoveryRows }] = await Promise.all([
     applyList(listQ, p, { search: ['contact_name', 'contact_email', 'contact_phone', 'invoice_number'] }),
     // Summary over everything still owed — narrow columns, paged past 1000.
     fetchAll<{ amount: number; amount_paid: number; due_date: string | null; status: string }>((from, to) =>
@@ -62,6 +62,13 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     supabaseAdmin.from('contacts').select('id, full_name').eq('tenant_id', tenantId).is('deleted_at', null).order('full_name').limit(100),
     supabaseAdmin.from('products').select('id, name, unit_price, current_stock').eq('tenant_id', tenantId).eq('active', true).is('deleted_at', null).order('name').limit(500),
     supabaseAdmin.from('tenants').select('business_type, settings').eq('id', tenantId).maybeSingle(),
+    // Server-rendered so the review banner is in the first paint. Fetching it
+    // client-side made it pop in above the table and shove the page down.
+    supabaseAdmin.from('invoices')
+      .select('id, contact_name, contact_phone, contact_email, amount, amount_paid, due_date, recovery_tier, reference')
+      .eq('tenant_id', tenantId).eq('recovery_status', 'awaiting_owner_review')
+      .in('status', [...OPEN_INVOICE_STATUSES]).is('deleted_at', null)
+      .order('due_date', { ascending: true }).limit(100),
   ])
 
   const rows = (listRes.data ?? []) as unknown as InvoiceRow[]
@@ -109,7 +116,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         </div>
 
         {/* Debt-recovery escalations awaiting the owner's decision (hidden when empty) */}
-        <RecoveryReviewQueue />
+        <RecoveryReviewQueue initial={(recoveryRows ?? []) as unknown as ReviewInvoice[]} />
 
         {/* Invoice table */}
         <InvoicesTable rows={rows} server={server} />
