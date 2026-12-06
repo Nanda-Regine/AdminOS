@@ -4129,3 +4129,13 @@ Production at 360×740, same 17 pages, read-only (`scripts/ux-audit.mjs`). Remai
 
 ### Dashboard home timing probe — 6 December 2026
 `/dashboard?timing=1` now prints, above the page content and for owners only, how long each read took in milliseconds (getCurrentUser, getContext, the Redis brief, setup state, and each of the 12 cockpit queries) plus the total. Durations only, no data. Purpose: the home page takes about 2s warm and 5s cold against 0.3s for other pages, and the cause is not yet known. Remove once the slow read is fixed. Results are recorded below.
+
+**Timing result (production, demo owner, 4 consecutive loads of `/dashboard?timing=1`):**
+- Server time for the page body: about 1.0s every time (953 to 1123 ms). Browser wall time: 3.3s, 2.9s, 2.1s, 1.9s (cold to warm).
+- Every database read finishes in waves roughly 190 ms apart: first wave about 190 ms (user, context, invoices, expenses), second about 370 ms, third about 560 ms; the 14 reads on this page queue behind each other. Redis (the brief) answers in 6 to 78 ms, so the cache is not the problem.
+- **Cause:** the Supabase project is in `eu-west-1` (Ireland) and the Worker runs in Johannesburg (`Cf-Placement: local-JNB` on production responses, even with `placement: smart` in `wrangler.jsonc`). Each query pays about 190 ms of round trip, and a Worker keeps only about 6 outbound connections open per request, so a page with 14 reads costs three waves, plus the layout's own reads before it. This is why pages with fewer reads answer in 0.3s and the home page does not. It is not slow code.
+- **Options, owner's decision (not applied):**
+  1. Move Supabase to `af-south-1` (Cape Town). Already on the roadmap (`MASTER_ROADMAP.md` 0.1, `TODO.md`) and it also settles POPIA data residency. Round trip falls to roughly 10 to 20 ms, so the home page body would drop from about 1.0s to about 0.2s and every other data-heavy page gets faster too. Needs a new project, data migration, env and auth redirect changes: a planned maintenance job.
+  2. Pin the Worker next to the database with an explicit placement region hint (`placement.region` for AWS eu-west-1). Queries become near-instant but every request pays one Johannesburg-to-Ireland hop (about 190 ms), which helps data-heavy pages and slightly hurts light ones. Quick to try and to revert, but affects every route in production.
+  3. Fewer round trips in code: one database function returning all the cockpit counts in a single call (about 190 ms instead of three waves). Needs a production migration, so it needs approval; best done after deciding on option 1.
+- The `?timing=1` probe stays until one of these is done.
