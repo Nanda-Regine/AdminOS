@@ -9,6 +9,11 @@ import { jobCtx } from '@/lib/scheduler/ctx'
 import { trialExpiryCronHandler } from '@/inngest/functions/trialExpiry'
 import { benchmarkCalculateFunctionHandler } from '@/inngest/functions/benchmarkCalculate'
 import { loyaltyExpiryFunctionHandler } from '@/inngest/functions/loyaltyExpiry'
+import { fanOutBriefCronHandler } from '@/inngest/functions/fanOutBrief'
+import { fanOutHealthScoreCronHandler } from '@/inngest/functions/fanOutHealthScore'
+import { fanOutDebtRecoveryCronHandler } from '@/inngest/functions/fanOutDebtRecovery'
+import { cashflowForecastFunctionHandler } from '@/inngest/functions/cashflowForecast'
+import { licenseRemindersCronFunctionHandler } from '@/inngest/functions/licenseRemindersCron'
 
 export interface JobDef {
   id: string
@@ -42,4 +47,11 @@ export const JOBS: JobDef[] = [
   { id: 'trial-expiry-cron', cron: '0 3 * * *', run: () => trialExpiryCronHandler(jobCtx) },
   { id: 'benchmark-calculate-weekly', cron: '0 2 * * 0', run: () => benchmarkCalculateFunctionHandler(jobCtx) },
   { id: 'loyalty-expiry-year-end', cron: '0 23 31 12 *', run: () => loyaltyExpiryFunctionHandler(jobCtx) },
+
+  // Phase C: fan-outs. They only list businesses and send events that Inngest functions still handle.
+  { id: 'fan-out-brief-cron', cron: '0 3 * * 1-5', run: () => fanOutBriefCronHandler(jobCtx) },
+  { id: 'fan-out-health-score-cron', cron: '0 2 * * 1', run: () => fanOutHealthScoreCronHandler(jobCtx) },
+  { id: 'fan-out-debt-recovery-cron', cron: '0 8 * * *', run: () => fanOutDebtRecoveryCronHandler(jobCtx) },
+  { id: 'cashflow-forecast-weekly', cron: '0 6 * * 1', run: () => cashflowForecastFunctionHandler(jobCtx) },
+  { id: 'license-reminders-cron', cron: '0 7 * * 1', run: () => licenseRemindersCronFunctionHandler(jobCtx) },
 ]
