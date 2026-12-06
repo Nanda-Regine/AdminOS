@@ -6,6 +6,7 @@
  */
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { jobCtx } from '@/lib/scheduler/ctx'
+import { runEvents } from '@/lib/events/dispatch'
 import { trialExpiryCronHandler } from '@/inngest/functions/trialExpiry'
 import { benchmarkCalculateFunctionHandler } from '@/inngest/functions/benchmarkCalculate'
 import { loyaltyExpiryFunctionHandler } from '@/inngest/functions/loyaltyExpiry'
@@ -42,6 +43,9 @@ async function pruneTelemetry() {
 
 export const JOBS: JobDef[] = [
   { id: 'telemetry-prune', cron: 'TZ=Africa/Johannesburg 30 3 * * *', run: pruneTelemetry },
+
+  // Our own event queue: runs events whose handlers moved off Inngest (lib/events/own.ts).
+  { id: 'event-dispatcher', cron: '*/5 * * * *', run: () => runEvents() },
 
   // Moved from Inngest (6 Dec 2026, phase B). Same ids and schedules (UTC). All idempotent.
   { id: 'trial-expiry-cron', cron: '0 3 * * *', run: () => trialExpiryCronHandler(jobCtx) },

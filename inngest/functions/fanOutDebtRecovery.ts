@@ -1,4 +1,5 @@
 import { inngest } from '@/inngest/client'
+import { emitEvents } from '@/lib/events/emit'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { daysOverdue, todayDateString } from '@/lib/debt/overdue'
 import { fetchAll } from '@/lib/supabase/fetchAll'
@@ -48,9 +49,11 @@ export const fanOutDebtRecoveryCronHandler = async ({ step }: any) => {
   for (let i = 0; i < invoices.length; i += SEND_CHUNK) {
     const chunk = invoices.slice(i, i + SEND_CHUNK)
     await step.run(`send-events-${i / SEND_CHUNK}`, async () => {
-      await inngest.send(
+      await emitEvents(
         chunk.map((inv: { id: string; tenant_id: string; amount: number; days_overdue: number }) => ({
           name: 'adminos/invoice.overdue' as const,
+          // One reminder run per invoice per day, even if this fan-out is run twice.
+          dedupeKey: `overdue:${inv.id}:${todayDateString()}`,
           data: {
             invoice_id: inv.id,
             tenant_id: inv.tenant_id,
