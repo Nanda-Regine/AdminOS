@@ -9,20 +9,22 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
  * trial_ends_at is in the past. ('expired' isn't a valid subscription_status;
  * the enum's closest lapsed state is 'past_due'.)
  */
+export const trialExpiryCronHandler = async ({ step }: any) => {
+  const expired = await step.run('expire-lapsed-trials', async () => {
+    const { data, error } = await supabaseAdmin
+      .from('subscriptions')
+      .update({ status: 'past_due' })
+      .eq('status', 'trialing')
+      .lt('trial_ends_at', new Date().toISOString())
+      .select('tenant_id')
+    if (error) throw new Error(error.message)
+    return data?.length ?? 0
+  })
+
+  return { expired }
+}
+
 export const trialExpiryCron = inngest.createFunction(
   { id: 'trial-expiry-cron', retries: 0, triggers: [{ cron: '0 3 * * *' }] },
-  async ({ step }: any) => {
-    const expired = await step.run('expire-lapsed-trials', async () => {
-      const { data, error } = await supabaseAdmin
-        .from('subscriptions')
-        .update({ status: 'past_due' })
-        .eq('status', 'trialing')
-        .lt('trial_ends_at', new Date().toISOString())
-        .select('tenant_id')
-      if (error) throw new Error(error.message)
-      return data?.length ?? 0
-    })
-
-    return { expired }
-  }
+  trialExpiryCronHandler
 )
