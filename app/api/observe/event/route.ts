@@ -1,7 +1,5 @@
-import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { requireContext } from '@/lib/auth/context'
-import { checkRateLimit } from '@/lib/security/rateLimit'
+import { withRoute } from '@/lib/api/withRoute'
 import { trackEvent } from '@/lib/observe/server'
 
 export const runtime = 'nodejs'
@@ -12,13 +10,7 @@ const schema = z.object({
 })
 
 // POST /api/observe/event — our own page-view counter (consent-gated in the browser).
-export async function POST(request: Request) {
-  try {
-    const ctx = await requireContext()
-    const { success } = await checkRateLimit('api', `ev:${ctx.userId}`)
-    if (!success) return new NextResponse(null, { status: 204 })
-    const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (parsed.success) await trackEvent(parsed.data.name, { tenantId: ctx.tenantId, userId: ctx.userId, path: parsed.data.path })
-  } catch { /* signed-out or failing: nothing to record */ }
-  return new NextResponse(null, { status: 204 })
-}
+export const POST = withRoute({ action: 'observe.report', body: schema, rateLimit: 'api' }, async ({ ctx, body }) => {
+  await trackEvent(body.name, { tenantId: ctx.tenantId, userId: ctx.userId, path: body.path })
+  return { ok: true }
+})

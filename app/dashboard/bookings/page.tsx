@@ -164,8 +164,8 @@ export default async function BookingsPage() {
             <h3 className="font-semibold text-[var(--text-primary)]">Week Schedule ({start} – {end})</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
+            <table className="w-full text-sm max-md:block">
+              <thead className="max-md:hidden">
                 <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
                   <th className="text-left px-5 py-3 text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide">Date &amp; Time</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide">Service</th>
@@ -175,28 +175,28 @@ export default async function BookingsPage() {
                   <th className="text-left px-5 py-3 text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
+              <tbody className="divide-y divide-[var(--border)] max-md:block">
                 {bookings.map((booking) => {
                   const service = Array.isArray(booking.service) ? booking.service[0] : booking.service
                   const contact = Array.isArray(booking.contact) ? booking.contact[0] : booking.contact
                   const staff   = Array.isArray(booking.staff)   ? booking.staff[0]   : booking.staff
                   return (
-                    <tr key={booking.id} className="hover:bg-[var(--surface-hover)] transition-colors">
-                      <td className="px-5 py-3">
+                    <tr key={booking.id} className="hover:bg-[var(--surface-hover)] transition-colors max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:px-2 max-md:py-3">
+                      <td data-label="Date & time" className="px-5 py-3 max-md:block max-md:px-3 max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">
                         <p className="font-medium text-[var(--text-primary)]">{booking.start_at ? sastDate(new Date(booking.start_at)) : ''}</p>
                         <p className="text-xs text-[var(--text-dim)]">{formatTime(booking.start_at)}</p>
                       </td>
-                      <td className="px-5 py-3 text-[var(--text-secondary)]">
+                      <td data-label="Service" className="px-5 py-3 text-[var(--text-secondary)] max-md:block max-md:px-3 max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">
                         {service?.name || '—'}
                       </td>
-                      <td className="px-5 py-3 text-[var(--text-secondary)]">{contact?.name || '—'}</td>
-                      <td className="px-5 py-3 text-[var(--text-muted)]">{staff?.full_name || '—'}</td>
-                      <td className="px-5 py-3">
+                      <td data-label="Contact" className="px-5 py-3 text-[var(--text-secondary)] max-md:block max-md:px-3 max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">{contact?.name || '—'}</td>
+                      <td data-label="Staff" className="px-5 py-3 text-[var(--text-muted)] max-md:block max-md:px-3 max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">{staff?.full_name || '—'}</td>
+                      <td data-label="Status" className="px-5 py-3 max-md:block max-md:px-3 max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">
                         <Badge variant={statusVariant[booking.status] || 'gray'}>
                           {booking.status?.replace('_', ' ') || 'pending'}
                         </Badge>
                       </td>
-                      <td className="px-5 py-3">
+                      <td data-label="Actions" className="px-5 py-3 max-md:block max-md:px-3 max-md:py-1.5 max-md:before:content-[attr(data-label)] max-md:before:block max-md:before:text-[10px] max-md:before:uppercase max-md:before:tracking-wide max-md:before:text-[var(--text-dim)]">
                         <div className="flex gap-3">
                           {booking.status === 'pending' && (
                             <form action={`/api/bookings/${booking.id}/confirm`} method="POST">
