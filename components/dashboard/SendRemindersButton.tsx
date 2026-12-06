@@ -32,7 +32,7 @@ export function SendRemindersButton({ label }: { label: string }) {
       <button
         onClick={send}
         disabled={state === 'sending' || state === 'done'}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-70"
+        className="inline-flex items-center gap-2 px-4 py-2 max-md:min-h-11 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-70"
         style={{ background: 'var(--indigo)', color: '#fff' }}
       >
         {state === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" />

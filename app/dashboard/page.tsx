@@ -246,7 +246,7 @@ export default async function CommandCenter() {
                 Start setup <ArrowRight className="w-4 h-4" />
               </Link>
             ) : constraint && (
-              <Link href={constraint.href} className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+              <Link href={constraint.href} className="inline-flex items-center gap-2 mt-3 px-4 py-2 max-md:min-h-11 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
                 style={{ background: 'var(--indigo)', color: '#fff' }}>
                 {constraint.action} <ArrowRight className="w-4 h-4" />
               </Link>
@@ -306,7 +306,7 @@ export default async function CommandCenter() {
             <div className="glass rounded-2xl p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>Vital Signs</h3>
-                <Link href="/dashboard/health" className="text-xs font-medium" style={{ color: 'var(--indigo-light)' }}>Full health →</Link>
+                <Link href="/dashboard/health" className="text-xs font-medium max-md:inline-flex max-md:items-center max-md:min-h-11" style={{ color: 'var(--indigo-light)' }}>Full health →</Link>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                 {scorecard.filter(g => g.ok).map((group) => (
@@ -317,7 +317,7 @@ export default async function CommandCenter() {
                     </div>
                     <div className="space-y-1.5">
                       {group.signs.map((s) => (
-                        <Link key={s.label} href={s.href} className="flex items-center justify-between group">
+                        <Link key={s.label} href={s.href} className="flex items-center justify-between group max-md:min-h-11">
                           <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>{s.label}</span>
                           <span className="flex items-center gap-1.5">
                             <span className="text-sm font-semibold tabular-nums group-hover:underline" style={{ color: 'var(--text-primary)' }}>{s.value}</span>
@@ -340,7 +340,7 @@ export default async function CommandCenter() {
                 </div>
                 <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{constraint.headline}</p>
                 <p className="text-xs mt-0.5 mb-3" style={{ color: 'var(--text-muted)' }}>{constraint.detail}</p>
-                <Link href={constraint.href} className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--indigo-light)' }}>
+                <Link href={constraint.href} className="inline-flex items-center gap-1.5 text-xs font-semibold max-md:min-h-11" style={{ color: 'var(--indigo-light)' }}>
                   {constraint.action} <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>

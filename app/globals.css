@@ -370,7 +370,7 @@ body {
 }
 
 /* Touch devices: every form control meets the 44px minimum target. */
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 767px) {
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]), select { min-height: 44px; }
 }
 
