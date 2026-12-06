@@ -235,7 +235,7 @@ export function MoveTaskButton({
       onClick={handleMove}
       disabled={busy}
       title={`Move to ${STATUS_LABEL[nextStatus] ?? nextStatus}`}
-      className="inline-flex items-center gap-1 text-xs py-1 px-2 rounded-md border border-[var(--border)] text-[var(--text-muted)] hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+      className="inline-flex items-center gap-1 text-xs py-1 px-2 max-md:min-h-11 max-md:px-3 rounded-md border border-[var(--border)] text-[var(--text-muted)] hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
     >
       <span>{STATUS_LABEL[currentStatus] ?? currentStatus}</span>
       <span className="text-[10px]">&#8594;</span>

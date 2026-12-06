@@ -4103,3 +4103,11 @@ Production at 360×740, same 17 pages, read-only (`scripts/ux-audit.mjs`). Remai
 - Still no horizontal overflow, unlabelled controls or console errors on any page.
 - **Dashboard home is still slow on the first request** (TTFB 5.6s, LCP 7.7s; was 8.3s and 9.7s). Every other page answers in 0.3 to 1.0s, so it is specific to that page's first load. Next step: time the cockpit queries (`getContext`, the brief and setup state, and the `Promise.all` block in `app/dashboard/page.tsx`) with a warm and a cold Worker, and consider streaming the page in `Suspense` sections so the greeting and "Needs You Now" paint before the slower panels.
 - **Remaining small targets (from `smallEx`):** getting-started language chips (~62×30), settings form inputs (38px), dashboard home buttons and links (recovery-queue button 36px, "Full health" link 16px, "Owed to you" row 20px), money action buttons (36px), tasks "To Do →" move buttons (62×26). Fixing in the next change, shared input first.
+
+### Component touch-target fixes — 6 December 2026
+- **Global form-control rule** (`app/globals.css`): the 44px minimum for inputs and selects only applied to `pointer: coarse`, so a narrow window or an emulated phone (and the audit) still saw 38px fields. It now also applies below 768px wide. This accounts for most of the settings page count.
+- **Getting-started:** language chips, step action links and "Mark done" are 44px high below `md`.
+- **Tasks:** the "To Do →" move button on every card is 44px high below `md` (was 26px).
+- **Dashboard home:** hero action link, "Full health →", the Vital Signs rows and the constraint link are 44px high below `md`.
+- **Money:** lead action link, the "Send reminders" button and the Arsenal quick-link rows are 44px high below `md`.
+- Unverified until the next deploy: re-run `node scripts/ux-audit.mjs` and compare small-target counts (before this change: home 17, money 13, tasks 11, settings 19, getting-started 20).

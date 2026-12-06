@@ -52,7 +52,7 @@ export function OnboardingTraining({ defaultLang }: { defaultLang: Lang }) {
         <div className="flex items-center gap-1.5 mt-4 flex-wrap">
           {LANGS.map(l => (
             <button key={l.code} type="button" onClick={() => pickLang(l.code)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+              className="px-3 py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors"
               style={lang === l.code
                 ? { background: 'var(--indigo)', color: '#fff' }
                 : { background: 'var(--surface-2)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
@@ -99,12 +99,12 @@ export function OnboardingTraining({ defaultLang }: { defaultLang: Lang }) {
                   <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{step.body[lang]}</p>
                   <div className="flex items-center gap-3 mt-3 flex-wrap">
                     <Link href={step.href} onClick={() => { if (!isDone) toggle(step.id) }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-11 rounded-lg text-sm font-medium"
                       style={{ background: 'var(--indigo)', color: '#fff' }}>
                       {step.action[lang]} <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     <button type="button" onClick={() => toggle(step.id)}
-                      className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      className="text-xs max-md:min-h-11 px-2" style={{ color: 'var(--text-muted)' }}>
                       {isDone ? `✓ ${INTRO[lang].done}` : INTRO[lang].markDone}
                     </button>
                   </div>

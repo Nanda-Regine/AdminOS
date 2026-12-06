@@ -78,7 +78,7 @@ export default async function CashCockpit() {
             {lead.remind ? (
               <SendRemindersButton label={lead.action} />
             ) : (
-              <Link href={lead.href} className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-90"
+              <Link href={lead.href} className="inline-flex items-center gap-2 mt-3 px-4 py-2 max-md:min-h-11 rounded-xl text-sm font-semibold hover:opacity-90"
                 style={{ background: 'var(--indigo)', color: '#fff' }}>{lead.action} <ArrowRight className="w-4 h-4" /></Link>
             )}
           </div>
@@ -175,7 +175,7 @@ export default async function CashCockpit() {
 }
 
 function ArsenalLink({ href, icon, label, download }: { href: string; icon: React.ReactNode; label: string; download?: boolean }) {
-  const cls = 'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors hover:bg-[var(--surface-hover)]'
+  const cls = 'flex items-center gap-2.5 px-3 py-2 max-md:min-h-11 rounded-lg text-sm transition-colors hover:bg-[var(--surface-hover)]'
   const style = { color: 'var(--text-secondary)' }
   const inner = <>
     <span style={{ color: 'var(--indigo-light)' }}>{icon}</span>
