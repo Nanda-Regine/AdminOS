@@ -1,4 +1,5 @@
 import { inngest } from '@/inngest/client'
+import { emitEvents } from '@/lib/events/emit'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 
 const EVENT_MAP: Record<string, string> = {
@@ -40,8 +41,7 @@ export const processQueueCron = inngest.createFunction(
           const eventName = EVENT_MAP[job.workflow_type]
           if (!eventName) throw new Error(`Unknown workflow_type: ${job.workflow_type}`)
 
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await inngest.send({ name: eventName as any, data: { ...(job.payload ?? {}), tenant_id: job.tenant_id } })
+          await emitEvents([{ name: eventName, data: { ...(job.payload ?? {}), tenant_id: job.tenant_id } }])
 
           await supabaseAdmin
             .from('workflow_queue')

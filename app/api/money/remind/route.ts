@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { inngest } from '@/inngest/client'
+import { emitEvents } from '@/lib/events/emit'
 import { daysOverdue, todayDateString } from '@/lib/debt/overdue'
 import { notifyTenant } from '@/lib/notifications/notify'
 import { fetchAll } from '@/lib/supabase/fetchAll'
@@ -54,8 +54,10 @@ export const POST = withRoute({
   }
 
   for (let i = 0; i < overdue.length; i += 500) {
-    await inngest.send(overdue.slice(i, i + 500).map((inv) => ({
+    await emitEvents(overdue.slice(i, i + 500).map((inv) => ({
       name: 'adminos/invoice.overdue' as const,
+      // The owner pressing the button twice the same day queues each invoice once.
+      dedupeKey: `manual:${inv.id}:${today}`,
       data: { invoice_id: inv.id, tenant_id: tenantId, amount: inv.amount, days_overdue: inv.days_overdue, manual: true },
     })))
   }

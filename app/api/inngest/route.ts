@@ -1,6 +1,5 @@
 import { serve } from 'inngest/next'
 import { inngest } from '@/inngest/client'
-import { debtRecoveryEngine }           from '@/inngest/functions/debtRecovery'
 import { docIntelligencePipeline }      from '@/inngest/functions/docIntelligence'
 import { dailyBriefEngine }             from '@/inngest/functions/dailyBrief'
 import { onboardingSequence }           from '@/inngest/functions/onboardingSequence'
@@ -34,6 +33,7 @@ import { npsReminderFunction, onNPSSurveySent }          from '@/inngest/functio
 // here: trial-expiry-cron, benchmark-calculate-weekly, loyalty-expiry-year-end,
 // fan-out-brief-cron, fan-out-health-score-cron, fan-out-debt-recovery-cron,
 // cashflow-forecast-weekly, license-reminders-cron.
+// Event handled by our own queue (lib/events): debt-recovery-engine (adminos/invoice.overdue).
 
 // Not registered since WhatsApp was dropped (5 December 2026): wellness
 // check-ins, sequences and Reach. Booking reminders and NPS surveys now send
@@ -46,7 +46,6 @@ export const { GET, POST, PUT } = serve({
     signalRefreshCron,
     signalRefreshEngine,
     // Event-driven functions
-    debtRecoveryEngine,
     docIntelligencePipeline,
     dailyBriefEngine,
     onboardingSequence,
