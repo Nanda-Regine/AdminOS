@@ -73,7 +73,7 @@ export const payslipDistributionFunction = inngest.createFunction(
         }
         await supabaseAdmin
           .from('payslips')
-          .update({ sent_at: new Date().toISOString(), delivered_at: new Date().toISOString(), delivery_method: 'email' })
+          .update({ sent_at: new Date().toISOString(), delivery_method: 'email' })
           .eq('id', p.id)
           .eq('tenant_id', tenant_id)
         return { staff: p.name, result: 'sent' as const }

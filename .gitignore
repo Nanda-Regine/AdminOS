@@ -58,4 +58,4 @@ docs/hackathon/previews/
 
 # demo judge login (local copy only)
 scripts/hackathon/.judge-login.json
-docs/hackathon/PRESENTER_SCRIPTS.*
+docs/hackathon/PRESENTER_SCRIPTS*
