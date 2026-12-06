@@ -9,12 +9,13 @@ const patchSchema = z.object({
   read:  z.literal(true).optional(),
   muted: z.boolean().optional(),
   name:  z.string().trim().min(1, 'Give the chat a name').max(80).optional(),
-}).refine((b) => b.read !== undefined || b.muted !== undefined || b.name !== undefined, {
+  typing: z.boolean().optional(),
+}).refine((b) => Object.values(b).some((v) => v !== undefined), {
   message: 'Nothing to change',
 })
 
-// PATCH /api/hub/channels/[id] — mark read, mute, or rename. Only a rename is
-// audited: read markers are not worth a log row each.
+// PATCH /api/hub/channels/[id] — mark read, mute, typing, or rename. Only a
+// rename is audited: read markers are not worth a log row each.
 export const PATCH = withRoute({ action: 'hub.use', body: patchSchema }, async ({ ctx, params, body, audit }) => {
   const { renamed } = await updateChannel(ctx, params.id, body)
   if (renamed) await audit({ action: 'hub.channel_renamed', resourceType: 'hub_channel', resourceId: params.id })

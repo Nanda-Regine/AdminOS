@@ -42,7 +42,7 @@ const config: ExpoConfig = {
     buildNumber: '1',
     supportsTablet: false,
     infoPlist: {
-      NSCameraUsageDescription: 'AdminOS uses the camera to photograph receipts for your expense claims.',
+      NSCameraUsageDescription: 'AdminOS uses the camera to photograph receipts and to send photos in chat.',
       NSLocationWhenInUseUsageDescription: 'AdminOS records where you clock in and out, if your employer requires it.',
       NSFaceIDUsageDescription: 'AdminOS can use Face ID to unlock the app.',
       ITSAppUsesNonExemptEncryption: false,
@@ -65,11 +65,12 @@ const config: ExpoConfig = {
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
       'android.permission.POST_NOTIFICATIONS',
+      // Voice notes in staff chat.
+      'android.permission.RECORD_AUDIO',
     ],
     // Pulled in by libraries but never used — each one is a Data Safety
     // question and a reason for reviewers (and users) to distrust the app.
     blockedPermissions: [
-      'android.permission.RECORD_AUDIO',
       'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
@@ -97,10 +98,11 @@ const config: ExpoConfig = {
       isIosBackgroundLocationEnabled: false,
     }],
     ['expo-image-picker', {
-      cameraPermission: 'AdminOS uses the camera to photograph receipts for your expense claims.',
+      cameraPermission: 'AdminOS uses the camera to photograph receipts and to send photos in chat.',
       photosPermission: false,
-      microphonePermission: false,
+      microphonePermission: 'AdminOS uses the microphone only while you record a voice note in chat.',
     }],
+    ['expo-audio', { microphonePermission: 'AdminOS uses the microphone only while you record a voice note in chat.' }],
     ['expo-local-authentication', { faceIDPermission: 'AdminOS can use Face ID to unlock the app.' }],
     ['expo-notifications', {
       icon: './assets/notification-icon.png',

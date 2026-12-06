@@ -18,6 +18,10 @@ export default function ChatScreen() {
   return (
     <Screen title="Chat" refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
       <Button label="New chat" icon="create-outline" onPress={() => router.push('/hub/new' as never)} />
+      <View className="flex-row gap-2">
+        <View className="flex-1"><Button label="Search" icon="search" variant="secondary" small onPress={() => router.push('/hub/search' as never)} /></View>
+        <View className="flex-1"><Button label="Appearance" icon="color-palette-outline" variant="secondary" small onPress={() => router.push('/hub/appearance' as never)} /></View>
+      </View>
       <QueryView query={q} isEmpty={(d) => d.channels.length === 0} empty={<EmptyState icon="chatbubbles-outline" title="No conversations yet" />}>
         {(data) => (
           <>
