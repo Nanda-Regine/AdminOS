@@ -5,6 +5,10 @@
  * prevents overlap, but a crash mid-run means the next tick runs it again).
  */
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { jobCtx } from '@/lib/scheduler/ctx'
+import { trialExpiryCronHandler } from '@/inngest/functions/trialExpiry'
+import { benchmarkCalculateFunctionHandler } from '@/inngest/functions/benchmarkCalculate'
+import { loyaltyExpiryFunctionHandler } from '@/inngest/functions/loyaltyExpiry'
 
 export interface JobDef {
   id: string
@@ -33,4 +37,9 @@ async function pruneTelemetry() {
 
 export const JOBS: JobDef[] = [
   { id: 'telemetry-prune', cron: 'TZ=Africa/Johannesburg 30 3 * * *', run: pruneTelemetry },
+
+  // Moved from Inngest (6 Dec 2026, phase B). Same ids and schedules (UTC). All idempotent.
+  { id: 'trial-expiry-cron', cron: '0 3 * * *', run: () => trialExpiryCronHandler(jobCtx) },
+  { id: 'benchmark-calculate-weekly', cron: '0 2 * * 0', run: () => benchmarkCalculateFunctionHandler(jobCtx) },
+  { id: 'loyalty-expiry-year-end', cron: '0 23 31 12 *', run: () => loyaltyExpiryFunctionHandler(jobCtx) },
 ]
