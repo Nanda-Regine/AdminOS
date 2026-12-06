@@ -2,7 +2,9 @@ import type { NextConfig } from 'next'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const withPWA = require('next-pwa')({
   dest:        'public',
-  disable:     process.env.NODE_ENV === 'development',
+  // Disabled: next-pwa regenerated nothing on the OpenNext/Cloudflare build and left a stale
+  // precache list in public/sw.js. The service worker is now hand-written (public/sw.js).
+  disable:     true,
   register:    true,
   skipWaiting: true,
   runtimeCaching: [

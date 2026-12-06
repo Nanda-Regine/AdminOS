@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={`${sizeClass} w-full rounded-2xl border shadow-2xl p-0 m-auto max-h-[90vh] overflow-y-auto`}
+      className={`mm-sheet ${sizeClass} w-full rounded-2xl border shadow-2xl p-0 m-auto max-h-[90vh] overflow-y-auto max-sm:max-w-full max-sm:mx-0 max-sm:mb-0 max-sm:mt-auto max-sm:rounded-b-none max-sm:max-h-[92dvh]`}
       style={{
         backgroundColor: 'var(--navy-800)',
         backgroundImage: 'var(--modal-scrim), var(--modal-image)',
@@ -44,7 +44,11 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
         borderColor: 'var(--border-hover)',
       }}
     >
-      <style>{`dialog::backdrop { background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); }`}</style>
+      <style>{`dialog::backdrop { background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); }
+@keyframes mm-sheet-up { from { transform: translateY(100%) } to { transform: none } }
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) { dialog.mm-sheet[open] { animation: mm-sheet-up .22s ease-out } }`}</style>
+      {/* Grab handle: on phones the dialog is a bottom sheet. */}
+      <div className="sm:hidden flex justify-center pt-2" aria-hidden><span className="h-1 w-10 rounded-full" style={{ background: 'var(--border-hover)' }} /></div>
       <div
         className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b sticky top-0 z-10"
         style={{ background: 'var(--navy-800)', borderColor: 'var(--border)' }}
@@ -62,7 +66,7 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
           </svg>
         </button>
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-4 sm:p-5 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
     </dialog>
   )
 }

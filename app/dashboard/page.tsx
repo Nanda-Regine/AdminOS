@@ -261,6 +261,22 @@ export default async function CommandCenter() {
           </div>
         </div>
 
+        {/* Phone quick actions: the four things an owner does most, one tap from home. */}
+        <nav aria-label="Quick actions" className="md:hidden grid grid-cols-4 gap-2">
+          {[
+            { href: '/dashboard/invoices', label: 'Invoice',  icon: PenLine,       ok: may('manage_invoices') },
+            { href: '/dashboard/expenses', label: 'Approve',  icon: CheckCircle2,  ok: may('view_financials') },
+            { href: '/dashboard/money',    label: 'Cash',     icon: Wallet,        ok: may('view_financials') },
+            { href: '/dashboard/inbox',    label: 'Reply',    icon: MessageSquare, ok: may('view_communications') },
+          ].filter(q => q.ok).map(q => (
+            <Link key={q.href} href={q.href} className="glass rounded-xl min-h-16 flex flex-col items-center justify-center gap-1 text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}>
+              <q.icon className="w-5 h-5" style={{ color: 'var(--indigo-light)' }} aria-hidden />
+              {q.label}
+            </Link>
+          ))}
+        </nav>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* LEFT: decision queue + scorecard + constraint */}
           <div className="lg:col-span-2 space-y-6">

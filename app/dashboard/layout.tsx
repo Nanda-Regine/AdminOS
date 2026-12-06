@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { Sidebar } from '@/components/dashboard/Sidebar'
 import { RealtimeNotificationBar } from '@/components/dashboard/RealtimeNotificationBar'
 import { BottomNav } from '@/components/dashboard/BottomNav'
+import { InstallBanner } from '@/components/dashboard/InstallBanner'
 import { TrialBanner } from '@/components/dashboard/TrialBanner'
 import { DomainGround } from '@/components/dashboard/DomainGround'
 import type { BusinessType } from '@/lib/nav/features'
@@ -35,6 +36,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <DomainGround />
       <Sidebar businessType={businessType} permissions={permissions} />
       <main className="flex-1 min-w-0 md:ml-60 flex flex-col min-h-screen max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+        <InstallBanner />
         <TrialBanner />
         <RealtimeNotificationBar />
         {children}
