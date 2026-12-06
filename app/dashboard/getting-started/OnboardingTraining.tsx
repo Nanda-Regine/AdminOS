@@ -104,7 +104,7 @@ export function OnboardingTraining({ defaultLang }: { defaultLang: Lang }) {
                       {step.action[lang]} <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     <button type="button" onClick={() => toggle(step.id)}
-                      className="text-xs max-md:min-h-11 px-2" style={ color: 'var(--text-muted)' }>
+                      className="text-xs max-md:min-h-11 px-2" style={{ color: 'var(--text-muted)' }}>
                       {isDone ? `✓ ${INTRO[lang].done}` : INTRO[lang].markDone}
                     </button>
                   </div>
