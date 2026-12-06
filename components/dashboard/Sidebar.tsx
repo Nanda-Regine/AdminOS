@@ -53,6 +53,8 @@ export function Sidebar({ businessType, permissions }: {
 
   async function handleSignOut() {
     const supabase = createClient()
+    // Wipe saved offline pages so the next person on this phone never sees this account's data.
+    try { navigator.serviceWorker?.controller?.postMessage('clear-pages') } catch { /* no SW */ }
     await supabase.auth.signOut()
     router.push('/login')
     router.refresh()
