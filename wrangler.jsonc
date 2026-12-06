@@ -14,7 +14,7 @@
   "observability": { "enabled": true },
   "placement": { "mode": "smart" },
   // Was vercel.json: 0 3 * * * /api/health (UTC)
-  "triggers": { "crons": ["0 3 * * *"] },
+  "triggers": { "crons": ["0 3 * * *", "*/5 * * * *"] },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "adminos" }],
   "r2_buckets": [
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "adminos-inc-cache" },

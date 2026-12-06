@@ -19,6 +19,7 @@ const PUBLIC_PATHS = [
   // Inngest calls this with no session; its SDK verifies the request signature
   // with INNGEST_SIGNING_KEY.
   '/api/inngest',
+  '/api/internal/scheduler',   // self-authenticating: CRON_SECRET bearer, see the route
   '/unsubscribe',      // email footer link; the signed token is the credential
   '/api/unsubscribe',  // same token, also the mail apps' one-click POST
 ]

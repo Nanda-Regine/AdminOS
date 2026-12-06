@@ -1,0 +1,36 @@
+/**
+ * The jobs our own scheduler runs. Add a job here to schedule it; the table
+ * row is created on the next tick. Cron strings may carry a
+ * "TZ=Africa/Johannesburg " prefix. A job must be safe to run twice (the lease
+ * prevents overlap, but a crash mid-run means the next tick runs it again).
+ */
+import { supabaseAdmin } from '@/lib/supabase/admin'
+
+export interface JobDef {
+  id: string
+  cron: string
+  run: () => Promise<unknown>
+}
+
+const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+
+/**
+ * Telemetry only: this is the one place rows are really deleted. These tables
+ * hold no business records or personal data (see 20261206_observability.sql),
+ * so Rule #3 (soft delete) does not apply; unbounded growth would.
+ */
+async function pruneTelemetry() {
+  const [events, runs, pending, seen] = await Promise.all([
+    supabaseAdmin.from('app_events').delete({ count: 'exact' }).lt('created_at', days(90)),
+    supabaseAdmin.from('job_runs').delete({ count: 'exact' }).lt('created_at', days(30)),
+    supabaseAdmin.from('web_push_pending').delete({ count: 'exact' }).lt('created_at', days(7)),
+    // Resolved errors older than 90 days. Open ones are never pruned.
+    supabaseAdmin.from('app_errors').delete({ count: 'exact' }).lt('last_seen', days(90)).not('resolved_at', 'is', null),
+  ])
+  for (const r of [events, runs, pending, seen]) if (r.error) throw new Error(`prune failed: ${r.error.message}`)
+  return { events: events.count, jobRuns: runs.count, webPush: pending.count, errors: seen.count }
+}
+
+export const JOBS: JobDef[] = [
+  { id: 'telemetry-prune', cron: 'TZ=Africa/Johannesburg 30 3 * * *', run: pruneTelemetry },
+]
