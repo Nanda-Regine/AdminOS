@@ -6,6 +6,7 @@ import { DECISION_CATALOGUE, DECISION_DEFAULTS, type Tier } from '@/lib/autonomy
 import { NOTIFY_CATEGORIES } from '@/lib/notifications/delivery'
 import { AutonomyControls } from './AutonomyControls'
 import { NotificationPreferences } from './NotificationPreferences'
+import { WebPushToggle } from '@/components/settings/WebPushToggle'
 import { Bot } from 'lucide-react'
 import { checkPermission } from '@/lib/auth/permissions'
 
@@ -61,6 +62,7 @@ export default async function AutonomySettings() {
 
         <div className="pt-2">
           <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>Notifications</h2>
+          <WebPushToggle />
           <NotificationPreferences categories={NOTIFY_CATEGORIES} initialNotify={initialNotify} initialQuiet={initialQuiet} />
         </div>
       </div>

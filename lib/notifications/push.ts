@@ -12,6 +12,7 @@
  */
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { webPushToUsers } from '@/lib/push/web'
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
 const BATCH_SIZE = 100
@@ -30,8 +31,17 @@ interface ExpoTicket {
   details?: { error?: string }
 }
 
-/** Push to every registered device of these users, scoped to one tenant. */
+/** Push to every registered device of these users (phone app and browser), scoped to one tenant. */
 export async function pushToUsers(
+  tenantId: string,
+  userIds: readonly string[],
+  msg: PushMessage,
+): Promise<{ sent: number; failed: number; total: number }> {
+  const [phone, web] = await Promise.all([pushToPhones(tenantId, userIds, msg), webPushToUsers(tenantId, userIds, msg)])
+  return { sent: phone.sent + web.sent, failed: phone.failed + web.failed, total: phone.total + web.total }
+}
+
+async function pushToPhones(
   tenantId: string,
   userIds: readonly string[],
   msg: PushMessage,
