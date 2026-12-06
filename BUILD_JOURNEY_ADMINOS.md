@@ -4047,3 +4047,29 @@ UX review of mobile fitness. Verdict: the Expo app is the strong mobile surface;
 - **Fixed:** the floating Feedback button sat on top of the bottom bar's "More" slot. `public/mm-feedback.js` now lifts it above the bar on dashboard routes below 768px.
 - **Fixed:** invoices summary was three tall full-width cards pushing the list off the first screen; now one wide card plus two side by side on phones.
 - **Still open from the audit:** touch targets under 44px (4 to 23 per page; worst on the dashboard, settings, getting-started, tasks, money); layout shift 0.36 on invoices and 0.36 on bank (poor; the review banner and table arrive late, reserve their space or add a `loading.tsx` skeleton for both routes); dashboard home slow cold (TTFB 8.3s, LCP 9.7s on first hit; later pages 0.3 to 0.6s TTFB).
+
+---
+
+## 6 December 2026 — own the stack: email routes, R2, observability, OFX, web push, scheduler
+
+Owner direction: replace third-party dependencies with our own where it makes sense; storage on Cloudflare R2. All items merged to `main` with CI green; production migrations applied with owner approval.
+
+### Shipped
+- **Hub tools** (attachments, voice notes, edit, pins, search, themes): migration `20261204_hub_chat_tools.sql` applied, `feat/hub-complete` merged.
+- **WhatsApp removal, part 1.** Debt reminders (tiers 1–3 unchanged, same legal guard and cadence) and payslip links now go by **email**; customers or staff with no email show up for the owner. `booking.confirmed` was emitted by three routes and consumed by nothing: booking reminders and NPS surveys now send by email and are registered (production had 0 surveys, 0 future bookings, so nothing unexpected went out). Welcome WhatsApp step removed from onboarding. **Reach and Sequences are retired**: hidden from the nav (`retired: true`), their queueing routes return 410. Reversible, code kept. Still mentioning WhatsApp: dashboard settings copy, `/demo`, onboarding wording, AI prompts, plan limits, wellness fan-out.
+- **R2 file storage** (`adminos-files`, binding `FILES`, region ENAM): Creative Assets stream straight into R2 (no buffering), the real file type is read from the bytes, and files are served back through an authenticated route with range support. Migration `20261206_creative_assets_r2.sql`. Cloudinary code is unused but not removed (quarantine rule). Existing Supabase buckets (`documents`, `expense-receipts`, `hub-attachments`) are unchanged.
+- **First-party observability** (replaces PostHog + the Sentry CDN script): `app_errors` (grouped by fingerprint), `app_events` (consent-gated page views), `job_runs` (written by an Inngest middleware, `inngest/jobHealth.ts`). Owners see a health strip on the dashboard: only their own business's failed jobs and errors. Migration `20261206_observability.sql`. Verified live: job runs are being recorded.
+- **Bank import:** OFX/QFX (v1 SGML and v2 XML) next to CSV, refuses non-ZAR statements. PDF is deliberately not done: per-bank layouts are brittle and a wrong amount is worse than no import.
+- **Web push** of our own (no library): VAPID via WebCrypto, content-free push (the service worker fetches the text from `/api/push/web/pending`), separate worker `public/push-sw.js` on scope `/push-scope/`, endpoint allowlist so the server only ever POSTs to real browser push services. Migration `20261206_web_push.sql`. **Not active until `node scripts/ops/gen-vapid.mjs` is run once** (creates the GitHub secret `VAPID_PRIVATE_JWK`, then the next deploy copies it to the Worker).
+- **Own scheduler, phase A:** Cloudflare cron every 5 minutes → `POST /api/internal/scheduler` (CRON_SECRET) → `lib/scheduler` claims due jobs with a lease (`scheduled_jobs`, `scheduler_claim()`), SAST-aware cron maths (10 tests). First job: `telemetry-prune`. Migration `20261206_scheduler.sql`.
+
+### Not done / next
+1. **Scheduler phases B+:** 50 Inngest functions remain. Of these ~29 are cron; most are fan-outs of 2–3 `step.run`s and can move one at a time once each is made idempotent. Event-driven ones (debt recovery per invoice, payslips) need an event queue first (`workflow_queue` + `processQueue` already exist). Durable multi-day workflows (`onboardingSequence`, `bookingReminder` use `step.sleep`) move last. Inngest stays until each is moved and verified; the free plan's concurrency limit of 5 is the reason to proceed.
+2. Run `scripts/ops/gen-vapid.mjs` (web push), then test it on a real device.
+3. Remaining WhatsApp wording (see above), Ring (Twilio voice) decision: keep as paid add-on or retire.
+4. Privacy policy: add providers/regions (R2 is ENAM), staff chat, microphone; replace PostHog/Sentry mentions (now first-party).
+5. Google Tag Manager is still loaded (marketing). Inngest, Upstash, Resend, Anthropic, Supabase, PayFast/Paystack, Firebase/Expo remain third parties by necessity.
+6. `@vercel/analytics`, `@vercel/speed-insights`, `posthog-js`, `posthog-node` are unused in code but still in `package.json`: remove with a lockfile regeneration in CI.
+
+### Lessons
+- A concurrent session shares this working folder. `git add -A <dir>` swept two of its unfinished files into a commit and broke CI (missing `BottomNav`). Fixed by restoring them in the index only. **Always `git add` explicit paths.**
