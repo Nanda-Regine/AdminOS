@@ -59,7 +59,7 @@ export function NotificationBell() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(o => !o)}
-        className="relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--surface-hover)]"
+        className="relative w-9 h-9 max-md:w-11 max-md:h-11 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--surface-hover)]"
         style={{ color: 'var(--text-muted)' }}
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ''}`}
       >

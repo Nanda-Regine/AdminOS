@@ -29,7 +29,7 @@ export function TopBar({ title, subtitle, actions }: TopBarProps) {
         <h1 className="text-base font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{title}</h1>
         {subtitle && <p className="text-xs truncate hidden sm:block" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}
       </div>
-      <div className="flex items-center gap-2 shrink-0 ml-2">
+      <div className="flex items-center gap-2 shrink-0 ml-2 max-md:[&_button]:min-h-11 max-md:[&_a]:min-h-11">
         <OfflineIndicator />
         {actions}
         <NotificationBell />
