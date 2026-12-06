@@ -54,6 +54,8 @@ export interface Feature {
   category: FeatureCategory
   /** Add-on that gates this feature (page still shows a billing gate). */
   requiresAddon?: 'ring' | 'reach'
+  /** Hidden from navigation: the feature has no working channel (WhatsApp dropped 5 Dec 2026). */
+  retired?: boolean
   exact?: boolean
   /**
    * Industries this feature is relevant to. Omit for the universal spine —
@@ -96,9 +98,9 @@ export const FEATURES: Feature[] = [
   { href: '/dashboard/sales',        label: 'Sales Cockpit', icon: TrendingUp,   category: 'Win Work', requires: 'view_analytics' },
   { href: '/dashboard/inbox',        label: 'Inbox',        icon: MessageSquare, category: 'Win Work', requires: 'view_communications' },
   { href: '/dashboard/contacts',     label: 'Contacts',     icon: Users,         category: 'Win Work', requires: 'manage_contacts' },
-  { href: '/dashboard/reach',        label: 'Reach',        icon: Radio,         category: 'Win Work', requiresAddon: 'reach', requires: 'send_broadcasts' },
+  { href: '/dashboard/reach',        label: 'Reach',        icon: Radio,         category: 'Win Work', requiresAddon: 'reach', requires: 'send_broadcasts', retired: true },
   { href: '/dashboard/ring',         label: 'Ring',         icon: Phone,         category: 'Win Work', requiresAddon: 'ring', requires: 'view_communications' },
-  { href: '/dashboard/sequences',    label: 'Sequences',    icon: Zap,           category: 'Win Work', requires: 'send_broadcasts' },
+  { href: '/dashboard/sequences',    label: 'Sequences',    icon: Zap,           category: 'Win Work', requires: 'send_broadcasts', retired: true },
   { href: '/dashboard/email-studio', label: 'Email Studio', icon: PenLine,       category: 'Win Work', requires: 'view_analytics' },
 
   // ── Deliver (Ops) ─────────────────────────────────────────────────────────
@@ -157,6 +159,7 @@ export const FEATURES: Feature[] = [
  * showing one they don't need.
  */
 export function isFeatureVisible(f: Feature, businessType?: BusinessType | null): boolean {
+  if (f.retired) return false
   if (!f.industries) return true
   if (!businessType) return true
   return f.industries.includes(businessType)

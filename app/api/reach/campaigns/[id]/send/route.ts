@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { requireAddon } from '@/lib/billing/gates'
 import { inngest } from '@/inngest/client'
 import { withRoute, unwrap, conflict, badRequest, RouteError } from '@/lib/api/withRoute'
@@ -41,6 +42,7 @@ export const POST = withRoute({
   resourceType: 'broadcast_campaign',
   rateLimit: 'agents',
 }, async ({ ctx, params }) => {
+  if (!WHATSAPP_ENABLED) throw new RouteError(410, 'This feature sent over WhatsApp, which AdminOS no longer uses, so nothing was queued.', 'channel_retired')
   await reachAddon()
   const campaign = await loadCampaign(ctx.tenantId, params.id)
   if (campaign.status === 'sent' || campaign.status === 'sending') throw conflict('This campaign has already been sent.')

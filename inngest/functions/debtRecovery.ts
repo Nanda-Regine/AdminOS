@@ -1,8 +1,7 @@
-import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendWhatsAppMessage } from '@/lib/whatsapp/send'
-import { WHATSAPP_TEMPLATES } from '@/lib/whatsapp/templates'
+import { sendEmail } from '@/lib/email/send'
+import { businessEmail } from '@/lib/email/templates'
 import { checkRecoveryMessage } from '@/lib/debt/recoveryGuard'
 import { daysOverdue } from '@/lib/debt/overdue'
 import { reminderTooSoon } from '@/lib/debt/cadence'
@@ -46,18 +45,9 @@ export const debtRecoveryEngine = inngest.createFunction(
           .single(),
       ])
 
-      const phoneRes = await supabaseAdmin
-        .from('tenants')
-        .select('waba_id')
-        .eq('id', tenant_id)
-        .single()
-
       return {
         invoice: invoiceRes.data,
         tenant: tenantRes.data,
-        // null while WhatsApp is off: the run stops before spending an AI call.
-        phoneNumberId: WHATSAPP_ENABLED ? process.env.META_PHONE_NUMBER_ID! : null,
-        wabaId: phoneRes.data?.waba_id,
       }
     })
 
@@ -160,7 +150,7 @@ export const debtRecoveryEngine = inngest.createFunction(
         return guard.safe ? text : null
       })
 
-      // Surface it to the owner (in-app bell + WhatsApp if a notify phone is set).
+      // Surface it to the owner (in-app bell + phone push).
       // Best-effort — never blocks the escalation flag above.
       await step.run('notify-owner-review', async () => {
         const inv = context.invoice!
@@ -174,29 +164,25 @@ export const debtRecoveryEngine = inngest.createFunction(
           actionUrl: '/dashboard/invoices',
           dedupeKey: `recovery-review-${invoice_id}`,
           dedupeHours: 72,
-          whatsapp: true,
         })
         return { notified: true }
       })
       return { status: heldByAutonomy ? 'held_by_autonomy' : 'awaiting_owner_review', tier, autonomy, drafted: Boolean(finalDemandDraft) }
     }
 
-    // No way to send (customer has no number, or WhatsApp isn't connected):
-    // don't spend an AI call writing a message that can't go anywhere. Tell the
-    // owner instead, once, so the reminder isn't silently lost.
-    if (!context.invoice.contact_phone || !context.phoneNumberId) {
+    // No way to send (customer has no email address on file): don't spend an AI
+    // call writing a message that can't go anywhere. Tell the owner instead,
+    // once, so the reminder isn't silently lost.
+    if (!context.invoice.contact_email) {
       await step.run('notify-cannot-send', async () => {
         const inv = context.invoice!
         await notifyTenant(tenant_id, {
           type: 'recovery.escalation',
           title: "Reminder due, but it can't be sent automatically",
-          body: !inv.contact_phone
-            ? `${inv.contact_name ?? 'A customer'} has no phone number on file, so the reminder for R${owed.toFixed(2)} can't be sent. Add a number or contact them directly.`
-            : `Automatic sending isn't available, so please send the reminder for ${inv.contact_name ?? 'a customer'} (R${owed.toFixed(2)}) yourself.`,
+          body: `${inv.contact_name ?? 'A customer'} has no email address on file, so the reminder for R${owed.toFixed(2)} can't be sent. Add an email address or contact them directly.`,
           actionUrl: '/dashboard/invoices',
           dedupeKey: `recovery-cannot-send-${invoice_id}`,
           dedupeHours: 72,
-          whatsapp: false,
         })
       })
       return { status: 'cannot_send', tier }
@@ -234,7 +220,7 @@ export const debtRecoveryEngine = inngest.createFunction(
         max_tokens: 300,
         messages: [{
           role: 'user',
-          content: `Write a ${toneMap[tier]} WhatsApp message (under 250 chars) in ${lang} from a South African business to its own customer about an unpaid invoice.
+          content: `Write the body of a ${toneMap[tier]} email (under 600 characters, plain paragraphs, no subject line, no greeting placeholders) in ${lang} from a South African business to its own customer about an unpaid invoice.
 
 Business: ${tenantName}
 Contact: ${inv.contact_name ?? 'valued client'}
@@ -263,15 +249,9 @@ Reply ONLY with the message text.`,
       return text
     })
 
-    const templateMap: Record<number, string> = {
-      1: WHATSAPP_TEMPLATES.DEBT_TIER_1_FRIENDLY,
-      2: WHATSAPP_TEMPLATES.DEBT_TIER_2_FOLLOWUP,
-      3: WHATSAPP_TEMPLATES.DEBT_TIER_3_FIRM,
-    }
-
     const sendResult = await step.run('send-message', async () => {
-      const phone = context.invoice!.contact_phone
-      if (!phone) return { sent: false as const, reason: 'no_phone' }
+      const to = context.invoice!.contact_email
+      if (!to) return { sent: false as const, reason: 'no_email' }
 
       if (!message) {
         await writeAuditLog({
@@ -287,7 +267,7 @@ Reply ONLY with the message text.`,
 
       // Belt and braces: the gate above already returned for tier > AUTO_SEND_MAX_TIER.
       // If a future edit moves that gate, this refuses rather than sends.
-      if (tier > AUTO_SEND_MAX_TIER || !templateMap[tier]) {
+      if (tier > AUTO_SEND_MAX_TIER || tier < 1) {
         throw new Error(`[DebtRecovery] refusing to auto-send tier ${tier} — tiers above ${AUTO_SEND_MAX_TIER} require owner review`)
       }
 
@@ -308,16 +288,19 @@ Reply ONLY with the message text.`,
         return { sent: false as const, reason: 'blocked_by_guard', matched: guard.matched }
       }
 
-      // Meta permits free-form text only inside the 24h customer-service window.
-      // Outside it an APPROVED template is required — that path needs the debt
-      // templates submitted/approved in Meta Business Suite and their parameters
-      // wired to real invoice fields (due date, pay link). That wiring happens in
-      // the feature-verification phase; until then we defer rather than send a
-      // malformed template (the old fallback stuffed the whole message into a
-      // single param of a five-param template). Not marking the invoice sent
-      // means the daily sweep retries it.
+      // A failed send is recorded and deferred: the invoice is not marked as
+      // reminded, so the daily sweep retries it.
       try {
-        await sendWhatsAppMessage(context.phoneNumberId, phone, message)
+        const settings = (context.tenant?.settings ?? {}) as Record<string, string | undefined>
+        const businessName = settings.trading_name || context.tenant?.name || 'Your supplier'
+        const contactEmail = settings.contact_email || settings.owner_email
+        const ref = context.invoice!.reference ?? invoice_id.slice(0, 8)
+        const mail = businessEmail({
+          subject: `Payment reminder from ${businessName}: invoice ${ref}`,
+          body: message,
+          business: { name: businessName, contactEmail, address: settings.address },
+        })
+        await sendEmail({ to, ...mail, fromName: businessName, replyTo: contactEmail })
         return { sent: true as const }
       } catch (err) {
         await writeAuditLog({

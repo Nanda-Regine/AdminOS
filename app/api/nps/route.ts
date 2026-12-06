@@ -13,7 +13,7 @@ import { withRoute, unwrap, badRequest } from '@/lib/api/withRoute'
 const sendSchema = z.object({
   contactIds:  z.array(z.string().uuid()).min(1).max(100),
   triggerType: z.string().regex(/^[a-z_]{1,50}$/).optional(),
-  channel:     z.enum(['whatsapp', 'email', 'sms', 'in_app']).default('whatsapp'),
+  channel:     z.enum(['email', 'sms', 'in_app']).default('email'),
 })
 
 // POST /api/nps — send NPS surveys to some of this business's contacts.
@@ -27,7 +27,7 @@ export const POST = withRoute({
 }, async ({ ctx, body }) => {
   const contacts = unwrap(await supabaseAdmin
     .from('contacts')
-    .select('id, name:full_name, phone')
+    .select('id, name:full_name, email')
     .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
     .in('id', body.contactIds)) ?? []
@@ -45,14 +45,14 @@ export const POST = withRoute({
     })))
     .select('id, contact_id, survey_token, channel')) ?? []
 
-  if (body.channel === 'whatsapp' && surveys.length) {
+  if (body.channel === 'email' && surveys.length) {
     const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://adminos.co.za'
     const byId = new Map(contacts.map((c) => [c.id, c]))
     const events = surveys.flatMap((s) => {
       const c = byId.get(s.contact_id)
-      return c?.phone ? [{
+      return c?.email ? [{
         name: 'adminos/nps.survey.created' as const,
-        data: { tenant_id: ctx.tenantId, survey_token: s.survey_token, contact_phone: c.phone, contact_name: c.name ?? '', survey_url: `${base}/survey/${s.survey_token}` },
+        data: { tenant_id: ctx.tenantId, survey_token: s.survey_token, contact_email: c.email, contact_name: c.name ?? '', survey_url: `${base}/survey/${s.survey_token}` },
       }] : []
     })
     if (events.length) await inngest.send(events)

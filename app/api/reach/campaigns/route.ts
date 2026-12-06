@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAddon } from '@/lib/billing/gates'
 import { withRoute, unwrap, RouteError } from '@/lib/api/withRoute'
@@ -32,6 +33,8 @@ export const POST = withRoute({
   audit: 'reach.campaign_created',
   resourceType: 'broadcast_campaign',
 }, async ({ ctx, body }) => {
+  if (!WHATSAPP_ENABLED) throw new RouteError(410, 'This feature sent over WhatsApp, which AdminOS no longer uses, so nothing was queued.', 'channel_retired')
+
   try { await requireAddon('reach') } catch { throw new RouteError(402, 'Reach add-on required', 'addon_required') }
   const row = unwrap(await supabaseAdmin
     .from('broadcast_campaigns')
