@@ -4041,3 +4041,9 @@ UX review of mobile fitness. Verdict: the Expo app is the strong mobile surface;
 - Branch `feat/mobile-ux-pass`, cut from `origin/main` in its own worktree. A concurrent session's commit `9624fdc` on `feat/own-observability` had swept in three of these edits (dashboard layout importing `BottomNav`, `app/layout.tsx`, bookings) without the new `BottomNav.tsx` file, so that branch's build is broken until it gets the file or rebases onto this work.
 - Production deploy happens by merging to `main` (`cf-build` workflow builds and deploys to Cloudflare Workers). Status recorded below once merged.
 - **Deployed 6 December 2026:** PR #15 merged to `main` (CI `verify` and `mobile` green); `cf-build` succeeded and the live manifest serves the new Tasks and Cash shortcuts. Not yet seen on a real phone: do a signed-in check at 360px (bottom bar, More drawer, bookings and expenses cards, bottom padding on long pages), then run `node scripts/ux-audit.mjs` against production.
+
+### Mobile polish from the live 360px audit — 6 December 2026
+- Audit of production at 360×740 (17 dashboard pages): no horizontal overflow anywhere, no unlabelled controls, no console errors, bottom bar renders correctly.
+- **Fixed:** the floating Feedback button sat on top of the bottom bar's "More" slot. `public/mm-feedback.js` now lifts it above the bar on dashboard routes below 768px.
+- **Fixed:** invoices summary was three tall full-width cards pushing the list off the first screen; now one wide card plus two side by side on phones.
+- **Still open from the audit:** touch targets under 44px (4 to 23 per page; worst on the dashboard, settings, getting-started, tasks, money); layout shift 0.36 on invoices and 0.36 on bank (poor; the review banner and table arrive late, reserve their space or add a `loading.tsx` skeleton for both routes); dashboard home slow cold (TTFB 8.3s, LCP 9.7s on first hit; later pages 0.3 to 0.6s TTFB).
