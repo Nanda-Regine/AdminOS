@@ -1,11 +1,12 @@
 import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
+import { sendEmail } from '@/lib/email/send'
+import { renderEmail } from '@/lib/email/layout'
 import { notifyTenant } from '@/lib/notifications/notify'
 import { getTenantAutonomy } from '@/lib/autonomy/config'
 import { resolveTier } from '@/lib/autonomy/tiers'
 
-// Listens for booking confirmations and sends a WhatsApp reminder 24h before start
+// Listens for booking confirmations and emails the customer a reminder 24h before start
 export const bookingReminderFunction = inngest.createFunction(
   { id: 'booking-reminder-24h', retries: 2, triggers: [{ event: 'adminos/booking.confirmed' }] },
   async ({ event, step }: any) => {
@@ -66,10 +67,7 @@ export const bookingReminderFunction = inngest.createFunction(
       const [contactResult, serviceResult] = await Promise.all([
         supabaseAdmin
           .from('contacts')
-          // contacts has no whatsapp_number column — wa_id is the WhatsApp-
-          // specific identifier (falls back to phone if a contact was never
-          // reached over WhatsApp before).
-          .select('id, full_name, phone, wa_id').is('deleted_at', null)
+          .select('id, full_name, email').is('deleted_at', null)
           .eq('id', freshBooking.contact_id)
           .maybeSingle(),
         supabaseAdmin
@@ -84,11 +82,11 @@ export const bookingReminderFunction = inngest.createFunction(
       return [contactResult.data, serviceResult.data] as const
     })
 
-    if (!contact?.phone && !contact?.whatsapp_number) {
-      return { booking_id, skipped: true, reason: 'no_phone_number' }
+    if (!contact?.email) {
+      return { booking_id, skipped: true, reason: 'no_email' }
     }
 
-    const phone = (contact.whatsapp_number || contact.phone) as string
+    const to = contact.email as string
     const startDate = new Date(freshBooking.start_at)
     const dateStr = startDate.toLocaleDateString('en-ZA', {
       timeZone: 'Africa/Johannesburg',
@@ -104,7 +102,11 @@ export const bookingReminderFunction = inngest.createFunction(
     })
 
     const serviceName = service?.name ?? 'your appointment'
-    const message = `Hi ${contact.full_name ?? 'there'} 👋 Just a reminder that you have *${serviceName}* tomorrow, ${dateStr} at ${timeStr}. See you then! Reply CANCEL to cancel.`
+    const tenantRow = await step.run('fetch-business', async () => {
+      const { data } = await supabaseAdmin.from('tenants').select('name, settings').eq('id', tenant_id).maybeSingle()
+      const st = (data?.settings ?? {}) as Record<string, string | undefined>
+      return { name: st.trading_name || data?.name || 'Your service provider', contactEmail: st.contact_email || st.owner_email, address: st.address }
+    })
 
     // Autonomy gate: sending a reminder to the CUSTOMER is a proactive action, so
     // it honours the tenant's ops/booking_reminder tier. Default is 'A' — sends
@@ -128,21 +130,27 @@ export const bookingReminderFunction = inngest.createFunction(
           actionUrl: '/dashboard/bookings',
           dedupeKey: `booking-reminder-${booking_id}`,
           dedupeHours: 26,
-          whatsapp: tier === 'B',
         })
       })
-      return { booking_id, sent: false, held_by_autonomy: tier, to: phone, booking_start: freshBooking.start_at }
+      return { booking_id, sent: false, held_by_autonomy: tier, to, booking_start: freshBooking.start_at }
     }
 
-    // Step 4: Send the WhatsApp reminder to the customer (tier A)
-    await step.run('send-whatsapp-reminder', async () => {
-      await sendAsTenant(tenant_id, phone, message)
+    // Step 4: Email the reminder to the customer (tier A)
+    await step.run('send-email-reminder', async () => {
+      const mail = renderEmail({
+        preheader: `${serviceName} tomorrow at ${timeStr}`,
+        heading: 'Appointment reminder',
+        paragraphs: [`Hi ${contact.full_name ?? 'there'}, just a reminder that you have ${serviceName} tomorrow.`, `${dateStr} at ${timeStr}`],
+        note: tenantRow.contactEmail ? `To change or cancel, reply to this email or write to ${tenantRow.contactEmail}.` : 'To change or cancel, please contact the business directly.',
+        business: { name: tenantRow.name, contactEmail: tenantRow.contactEmail, address: tenantRow.address },
+      })
+      await sendEmail({ to, subject: `Reminder: ${serviceName} tomorrow at ${timeStr}`, ...mail, fromName: tenantRow.name, replyTo: tenantRow.contactEmail })
     })
 
     return {
       booking_id,
       sent: true,
-      to: phone,
+      to,
       booking_start: freshBooking.start_at,
     }
   }

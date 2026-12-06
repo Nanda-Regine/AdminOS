@@ -1,7 +1,5 @@
 import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendWhatsAppTemplate } from '@/lib/whatsapp/send'
-import { WHATSAPP_TEMPLATES } from '@/lib/whatsapp/templates'
 import { seedDefaultRoles, assignRole } from '@/lib/auth/permissions'
 import { sendOwnerEmail } from '@/lib/email/lifecycle'
 import { setupGuideEmail, morningBriefEmail, weekCheckInEmail } from '@/lib/email/templates'
@@ -37,23 +35,6 @@ export const onboardingSequence = inngest.createFunction(
     if (ownerId) {
       await step.run('assign-owner-role', async () => {
         await assignRole({ userId: ownerId, tenantId: tenant_id, roleName: 'owner' })
-      })
-    }
-
-    const ownerPhone = (tenant?.settings as Record<string, string>)?.owner_phone
-    const ownerName  = (tenant?.settings as Record<string, string>)?.owner_name ?? 'there'
-
-    // Immediate: Welcome WhatsApp
-    if (ownerPhone && process.env.META_PHONE_NUMBER_ID) {
-      await step.run('send-welcome-whatsapp', async () => {
-        // A WhatsApp failure must not stop the emails that follow.
-        await sendWhatsAppTemplate(
-          process.env.META_PHONE_NUMBER_ID!,
-          ownerPhone,
-          WHATSAPP_TEMPLATES.ONBOARDING_WELCOME,
-          'en',   // Meta template language — NOT en_ZA (that code doesn't exist → send 404s)
-          [{ type: 'body', parameters: [{ type: 'text', text: ownerName }] }]
-        ).catch((e) => console.error('[onboarding] welcome WhatsApp failed', tenant_id, e))
       })
     }
 

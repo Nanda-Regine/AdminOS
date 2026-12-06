@@ -35,10 +35,12 @@ import { lowStockAlertCron, lowStockAlertEngine }           from '@/inngest/func
 import { coldLeadNudgeCron, coldLeadNudgeEngine }           from '@/inngest/functions/salesColdLeads'
 import { approvalReminderCron, approvalReminderEngine }     from '@/inngest/functions/peopleApprovals'
 import { deadlineAlertCron, deadlineAlertEngine }           from '@/inngest/functions/governanceDeadlines'
+import { bookingReminderFunction }                       from '@/inngest/functions/bookingReminder'
+import { npsReminderFunction, onNPSSurveySent }          from '@/inngest/functions/npsReminder'
 
-// Not registered since WhatsApp was dropped (5 December 2026), because they can
-// only send over it: wellness check-ins, NPS surveys, booking reminders,
-// sequences and Reach. Register again once each has another channel.
+// Not registered since WhatsApp was dropped (5 December 2026): wellness
+// check-ins, sequences and Reach. Booking reminders and NPS surveys now send
+// by email and are registered below.
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
@@ -90,5 +92,9 @@ export const { GET, POST, PUT } = serve({
     approvalReminderEngine,
     deadlineAlertCron,
     deadlineAlertEngine,
+    // Customer-facing email (was WhatsApp)
+    bookingReminderFunction,
+    npsReminderFunction,
+    onNPSSurveySent,
   ],
 })
