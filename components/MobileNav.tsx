@@ -48,7 +48,7 @@ export default function MobileNav() {
         <button
           onClick={() => setOpen(false)}
           aria-label="Close menu"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,.55)', padding: 6 }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,.55)', padding: 11, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
@@ -134,7 +134,7 @@ export default function MobileNav() {
         style={{
           background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)',
           borderRadius: 8, cursor: 'pointer',
-          color: 'rgba(255,255,255,.85)', padding: '7px 8px', marginLeft: 4,
+          color: 'rgba(255,255,255,.85)', padding: '10px', minWidth: 44, minHeight: 44, justifyContent: 'center', marginLeft: 4,
           display: 'flex', alignItems: 'center',
         }}
       >

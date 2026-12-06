@@ -41,6 +41,13 @@ export function Sidebar({ businessType, permissions }: {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  // The bottom bar's "More" slot opens this drawer.
+  useEffect(() => {
+    const openMenu = () => setOpen(true)
+    window.addEventListener('adminos:open-menu', openMenu)
+    return () => window.removeEventListener('adminos:open-menu', openMenu)
+  }, [])
+
   // Close the mobile drawer whenever the route changes.
   useEffect(() => { setOpen(false) }, [pathname])
 
