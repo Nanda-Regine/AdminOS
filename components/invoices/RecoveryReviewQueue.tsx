@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { daysOverdue } from '@/lib/debt/overdue'
 
-type ReviewInvoice = {
+export type ReviewInvoice = {
   id: string
   contact_name: string | null
   contact_phone: string | null
@@ -18,16 +18,17 @@ type ReviewInvoice = {
 // Surfaces debt-recovery escalations the engine flagged for the owner (tier 4+).
 // AdminOS never auto-sends these — the owner reviews and acts. Hidden entirely
 // when the queue is empty so it never nags.
-export function RecoveryReviewQueue() {
-  const [items, setItems] = useState<ReviewInvoice[] | null>(null)
+export function RecoveryReviewQueue({ initial }: { initial?: ReviewInvoice[] } = {}) {
+  const [items, setItems] = useState<ReviewInvoice[] | null>(initial ?? null)
   const [busy, setBusy] = useState<string | null>(null)
 
   useEffect(() => {
+    if (initial) return // server-provided: already in the first paint
     fetch('/api/invoices/recovery')
       .then(r => r.ok ? r.json() : { invoices: [] })
       .then(d => setItems(d.invoices ?? []))
       .catch(() => setItems([]))
-  }, [])
+  }, [initial])
 
   async function act(invoiceId: string, action: 'pause' | 'resume' | 'mark_handled') {
     setBusy(invoiceId)

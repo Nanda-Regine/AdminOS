@@ -188,7 +188,7 @@ export function Sidebar({ businessType, permissions }: {
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex items-center gap-2 text-sm transition-colors w-full"
+          className="flex items-center gap-2 text-sm transition-colors w-full max-md:min-h-11"
           style={{ color: 'var(--text-muted)' }}
           onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)')}
           onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}
