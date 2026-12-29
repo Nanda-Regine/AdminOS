@@ -21,10 +21,10 @@ import {
 export const WEBSITE_CHANNEL = 'website'
 const identifierFor = (sessionId: string) => `web:${sessionId}`
 
-function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): NonNullable<T> {
+function must<T>(res: { data: unknown; error: { message: string } | null }, what: string): T {
   if (res.error) throw new Error(`${what}: ${res.error.message}`)
   if (res.data === null || res.data === undefined) throw new Error(`${what}: no row`)
-  return res.data as NonNullable<T>
+  return res.data as T
 }
 
 /** Store a visitor message in the Inbox and queue the follow-up (notify + AI reply). */
@@ -39,14 +39,14 @@ export async function recordVisitorMessage(input: { tenantId: string; sessionId:
 
   let conversationId = existing.data?.id as string | undefined
   if (!conversationId) {
-    const created = must(await supabaseAdmin.from('conversations').insert({
+    const created = must<{ id: string }>(await supabaseAdmin.from('conversations').insert({
       tenant_id: tenantId, channel: WEBSITE_CHANNEL, contact_identifier: identifier,
       contact_name: visitorName, contact_type: 'unknown', status: 'open',
     }).select('id').single(), 'conversation insert')
     conversationId = created.id as string
   }
 
-  const msg = must(await supabaseAdmin.from('messages').insert({
+  const msg = must<{ id: string; created_at: string }>(await supabaseAdmin.from('messages').insert({
     tenant_id: tenantId, conversation_id: conversationId, role: 'user', content: text,
     channel: WEBSITE_CHANNEL, from_cache: false,
   }).select('id, created_at').single(), 'message insert')
