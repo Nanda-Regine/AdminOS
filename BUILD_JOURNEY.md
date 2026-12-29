@@ -4,6 +4,24 @@ The story of building AdminOS from scratch to production-ready B2B SaaS, phase b
 
 ---
 
+## Paystack plans, add-on prices, five-business test (Dec 29 2026)
+
+Live on `main`. **Yearly plans and the staff pack** were created on Mirembe's Paystack, and their codes set on the `adminos` and `jarvis-edge` Workers: Solo R3,490, Grow R8,990, Operate R19,990, Scale R39,990 a year, and +5 staff R179 a month. FILE_LINK_SECRET is set.
+
+**Add-ons were overpriced.** Paystack charged R999 for Ring and R599 for Client Portal, while AdminOS showed R349 and R299. There were no subscribers, so new plans replace them: Ring R349 `PLN_bf1hmyoqi2lkh09` and Client Portal R299 `PLN_xqjsb7nl0dawk2c`. The old plans stay in Paystack, unused.
+
+**Monthly plan codes were missing** on the `adminos` Worker (Solo, Grow, Operate, Scale, Partner), so renewals and cancellations could not be matched to a plan. They are now set, and every code was checked against the `plan_catalogue` price.
+
+**Five-business test** (`docs` in JarvisOS: `docs/plans/2026-12-29-ADMINOS-FIVE-BUSINESS-TEST.md`). It passed at API level and found two bugs, both fixed: trial portal and staff cap (`b420d42`), and cockpit links (`71e528f`).
+
+**Still open:**
+- no live add-on checkout has been tested;
+- the owner hasn't looked at the screens on her phone;
+- the test tenants send overdue reminders to her plus-addresses;
+- store check (Dec 29): only a test APK exists, older than these changes; there is no report button on AI answers, and no report or block in staff chat.
+
+---
+
 ## Branded email, password reset, background jobs unblocked (Dec 3 2026)
 
 On `launch/email-system`, **not merged; CI not yet seen**. Every email shares one layout (Nia on AdminOS mail, the business's name on customer mail) with unsubscribe on marketing. Found that live `/api/inngest` was 401, so no background job could run; fixed on the branch, along with missing welcome and trial-email triggers and the missing password reset. Test email delivered; `support@adminos.co.za` forwarding added. Merging turns all jobs on: owner OK needed first. Start from `BUILD_JOURNEY_ADMINOS.md` → last "HANDOVER".
