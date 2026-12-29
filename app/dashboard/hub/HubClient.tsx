@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { BellOff, Megaphone, MessagesSquare, Palette, Plus, Search, Users, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { hubApi, usePoll, day, clock, UNREAD_EVENT, type ChannelList, type ChannelSummary } from './api'
+import { hubApi, usePoll, useHubLive, useLiveRefresh, day, clock, UNREAD_EVENT, type ChannelList, type ChannelSummary } from './api'
 import { Thread } from './Thread'
 import { NewChat } from './NewChat'
 import { SearchPanel } from './SearchPanel'
@@ -37,7 +37,10 @@ export function HubClient({ initialChannelId }: { initialChannelId: string | nul
       setError(e instanceof Error ? e.message : 'Could not load your chats.')
     }
   }, [])
-  usePoll(refresh, 15_000)
+  // Live socket pings refresh the list at once; polling stays as the fallback.
+  const live = useHubLive()
+  useLiveRefresh(refresh)
+  usePoll(refresh, live ? 60_000 : 15_000)
 
   function select(id: string | null, messageId: string | null = null) {
     setFocus(messageId ? { id: messageId, n: Date.now() } : null)

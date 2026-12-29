@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChannelKind, MemberRole, ReactionSummary } from '@/lib/hub/rules'
 
 export interface ChannelSummary {
@@ -77,3 +77,80 @@ export const day = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { 
 
 /** Tell the sidebar badge without waiting for its next poll. */
 export const UNREAD_EVENT = 'adminos:hub-unread'
+
+// ─── Live delivery (lib/hub/liveObject) ────────────────────────────────────
+// One socket per page, shared by every chat screen. A ping only says "chat X
+// changed"; screens then sync through the normal API. If live is off or the
+// socket drops, screens fall back to polling.
+export const LIVE_EVENT = 'hub:changed'
+type LiveListener = (connected: boolean) => void
+const live = { ws: null as WebSocket | null, users: 0, connected: false, retry: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined, listeners: new Set<LiveListener>(), stopped: true }
+
+function setConnected(v: boolean) {
+  live.connected = v
+  for (const l of live.listeners) l(v)
+}
+
+async function openLive() {
+  if (live.stopped || live.ws || typeof WebSocket === 'undefined') return
+  try {
+    const { url } = await hubApi<{ url: string | null }>('/api/hub/live')
+    if (!url || live.stopped) return            // live delivery is off: polling only
+    const ws = new WebSocket(url)
+    live.ws = ws
+    let ping: ReturnType<typeof setInterval> | undefined
+    ws.onopen = () => { live.retry = 0; setConnected(true); ping = setInterval(() => { try { ws.send('ping') } catch { /* closing */ } }, 30_000) }
+    ws.onmessage = (e) => {
+      if (e.data === 'pong') return
+      try {
+        const m = JSON.parse(String(e.data)) as { t?: string; c?: string }
+        if (m.t === 'changed') window.dispatchEvent(new CustomEvent(LIVE_EVENT, { detail: { channelId: m.c ?? '' } }))
+      } catch { /* not ours */ }
+    }
+    ws.onclose = () => {
+      clearInterval(ping); live.ws = null; setConnected(false)
+      if (live.stopped) return
+      // Back off 2s, 4s ... 60s; a fresh ticket each time.
+      live.retry = Math.min(live.retry + 1, 5)
+      live.timer = setTimeout(() => { void openLive() }, Math.min(60_000, 1000 * 2 ** live.retry))
+    }
+  } catch {
+    live.retry = Math.min(live.retry + 1, 5)
+    if (!live.stopped) live.timer = setTimeout(() => { void openLive() }, Math.min(60_000, 1000 * 2 ** live.retry))
+  }
+}
+
+/** Keeps the live socket open while mounted; returns whether it is connected now. */
+export function useHubLive(): boolean {
+  const [connected, setC] = useState(live.connected)
+  useEffect(() => {
+    live.users++
+    live.listeners.add(setC)
+    if (live.stopped) { live.stopped = false; void openLive() }
+    return () => {
+      live.listeners.delete(setC)
+      live.users--
+      if (live.users === 0) {
+        live.stopped = true
+        clearTimeout(live.timer)
+        try { live.ws?.close() } catch { /* already closed */ }
+        live.ws = null
+      }
+    }
+  }, [])
+  return connected
+}
+
+/** Run `fn` when the live socket says this chat (or, with no id, any chat) changed. */
+export function useLiveRefresh(fn: () => void | Promise<void>, channelId?: string) {
+  const latest = useRef(fn)
+  latest.current = fn
+  useEffect(() => {
+    const on = (e: Event) => {
+      const c = (e as CustomEvent<{ channelId: string }>).detail?.channelId
+      if (!channelId || !c || c === channelId) void latest.current()
+    }
+    window.addEventListener(LIVE_EVENT, on)
+    return () => window.removeEventListener(LIVE_EVENT, on)
+  }, [channelId])
+}

@@ -18,6 +18,7 @@ import {
 } from '@/lib/hub/rules'
 import { HUB_BUCKET, cleanFileName, sniffAttachment } from '@/lib/hub/files'
 import { filesBucket } from '@/lib/storage/files'
+import { liveNotify } from '@/lib/hub/live'
 import { LINK_TTL_SECONDS, signLink } from '@/lib/storage/signedLink'
 
 export interface Caller {
@@ -515,7 +516,11 @@ export async function listMessages(caller: Caller, channelId: string, opts: { be
   }
 }
 
-export interface Delivery { recipients: string[]; title: string; body: string; channelId: string }
+export interface Delivery {
+  recipients: string[]; title: string; body: string; channelId: string
+  /** Everyone whose open chat screen should refresh now (incl. muted, and the sender's other tabs). */
+  live?: string[]
+}
 
 export interface NewMessage {
   body: string
@@ -583,6 +588,9 @@ export async function postMessage(caller: Caller, channelId: string, input: NewM
       mentions,
     }),
     ...pushText(channel.kind, channel.name, nameOf(caller.userId), summary(row)),
+    live: channel.kind === 'announcement'
+      ? people.map((p) => p.userId)
+      : members.filter((m) => !m.left_at).map((m) => m.user_id as string),
   }
   // Sending ends "typing".
   unwrap(await supabaseAdmin.from('hub_members').update({ typing_at: null })
@@ -591,7 +599,10 @@ export async function postMessage(caller: Caller, channelId: string, input: NewM
 }
 
 export async function deliver(tenantId: string, d: Delivery): Promise<void> {
-  await pushToUsers(tenantId, d.recipients, { title: d.title, body: d.body, route: `/hub/${d.channelId}` })
+  await Promise.all([
+    liveNotify(tenantId, d.live ?? d.recipients, d.channelId),
+    pushToUsers(tenantId, d.recipients, { title: d.title, body: d.body, route: `/hub/${d.channelId}` }),
+  ])
 }
 
 /** Find a message the caller may see, or 404. */

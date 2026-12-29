@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, Pin, Search, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { mergeMessages, typingLabel } from '@/lib/hub/rules'
-import { hubApi, usePoll, day, type ChannelDetail, type Message, type MessagePage, type Read } from './api'
+import { useHubLive, useLiveRefresh, hubApi, usePoll, day, type ChannelDetail, type Message, type MessagePage, type Read } from './api'
 import { ChatSettings } from './ChatSettings'
 import { Composer, type Outgoing } from './Composer'
 import { MessageBubble, type BubbleActions } from './MessageBubble'
@@ -77,7 +77,10 @@ export function Thread({ channelId, focusId, look, onBack, onChanged, onLeft, on
       setError(e instanceof Error ? e.message : 'Could not load this chat.')
     }
   }, [base, absorb])
-  usePoll(sync, 3_000)
+  // A live ping syncs at once; without live delivery, poll every 3 seconds.
+  const live = useHubLive()
+  useLiveRefresh(sync, channelId)
+  usePoll(sync, live ? 20_000 : 3_000)
 
   // Mark read once the new messages are on screen and the tab is being looked at.
   useEffect(() => {
