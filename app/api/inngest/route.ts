@@ -23,7 +23,6 @@ import { complianceCalendarRollFunction }                   from '@/inngest/func
 import { signalRefreshCron, signalRefreshEngine }          from '@/inngest/functions/signalRefresh'
 import { accountDeletionPurgeCron }                         from '@/inngest/functions/accountDeletionPurge'
 import { lowStockAlertCron, lowStockAlertEngine }           from '@/inngest/functions/opsAlerts'
-import { coldLeadNudgeCron, coldLeadNudgeEngine }           from '@/inngest/functions/salesColdLeads'
 import { approvalReminderCron, approvalReminderEngine }     from '@/inngest/functions/peopleApprovals'
 import { deadlineAlertCron, deadlineAlertEngine }           from '@/inngest/functions/governanceDeadlines'
 import { bookingReminderFunction }                       from '@/inngest/functions/bookingReminder'
@@ -32,7 +31,8 @@ import { npsReminderFunction, onNPSSurveySent }          from '@/inngest/functio
 // Moved to our own scheduler (lib/scheduler/registry.ts), so deliberately NOT registered
 // here: trial-expiry-cron, benchmark-calculate-weekly, loyalty-expiry-year-end,
 // fan-out-brief-cron, fan-out-health-score-cron, fan-out-debt-recovery-cron,
-// cashflow-forecast-weekly, license-reminders-cron.
+// cashflow-forecast-weekly, license-reminders-cron, cold-lead-nudge (Dec 29 2026, by email),
+// sequences-cron + wellness check-ins (Dec 29 2026, email / app notification).
 // Event handled by our own queue (lib/events): debt-recovery-engine (adminos/invoice.overdue).
 
 // Not registered since WhatsApp was dropped (5 December 2026): wellness
@@ -74,8 +74,6 @@ export const { GET, POST, PUT } = serve({
     // Autonomy-gated alert crons (the remaining tenant_autonomy_config decisions)
     lowStockAlertCron,
     lowStockAlertEngine,
-    coldLeadNudgeCron,
-    coldLeadNudgeEngine,
     approvalReminderCron,
     approvalReminderEngine,
     deadlineAlertCron,

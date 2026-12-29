@@ -1,8 +1,7 @@
-import { WHATSAPP_ENABLED } from '@/lib/whatsapp/enabled'
 import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { fetchAll } from '@/lib/supabase/fetchAll'
-import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
+import { messageCustomer } from '@/lib/messaging/customer'
 import { phoneMayBeMarketed } from '@/lib/reach/audience'
 import { withOptOutFooter } from '@/lib/reach/consent'
 import { buildSalesIntel } from '@/lib/sales/signal'
@@ -39,10 +38,8 @@ export const coldLeadNudgeCron = inngest.createFunction(
   },
 )
 
-export const coldLeadNudgeEngine = inngest.createFunction(
-  { id: 'cold-lead-nudge-engine', retries: 2, triggers: [{ event: 'adminos/sales.cold-lead-check' }] },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async ({ event, step }: any) => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function coldLeadNudgeHandler({ event, step }: any) {
     const { tenant_id } = event.data as { tenant_id: string }
 
     const context = await step.run('load-context', async () => {
@@ -57,8 +54,8 @@ export const coldLeadNudgeEngine = inngest.createFunction(
     const configured = await step.run('resolve-autonomy', async () => {
       return resolveTier(await getTenantAutonomy(tenant_id), 'sales', 'going_cold_nudge')
     })
-    // With no sending channel, auto-send becomes drafts for the owner.
-    const tier = !WHATSAPP_ENABLED && configured === 'A' ? 'B' : configured
+    // Dec 29 2026: auto-send goes by email (WhatsApp is off), so tier A stands.
+    const tier = configured
 
     // Tier C: surface the list only — no AI spend, no customer contact.
     if (tier === 'C') {
@@ -121,16 +118,21 @@ export const coldLeadNudgeEngine = inngest.createFunction(
     const sent = await step.run('send-messages', async () => {
       let count = 0
       for (const d of drafts) {
-        if (!d.text || !d.phone) continue
+        if (!d.text) continue
         // A "we miss you" nudge is direct marketing: POPIA s69 applies —
-        // consent or customer, never after STOP, sender + opt-out on it.
-        if (!(await phoneMayBeMarketed(tenant_id, d.phone))) continue
-        try {
-          await sendAsTenant(tenant_id, d.phone, withOptOutFooter(d.text, tenantName))
-          await supabaseAdmin.from('contacts').update({ last_contacted_at: new Date().toISOString() }).eq('id', d.id)
+        // consent or customer, never after STOP/unsubscribe, sender + opt-out on it.
+        if (d.phone && !(await phoneMayBeMarketed(tenant_id, d.phone))) continue
+        const { data: c } = await supabaseAdmin.from('contacts').select('email').eq('id', d.id).eq('tenant_id', tenant_id).maybeSingle()
+        const res = await messageCustomer({
+          tenantId: tenant_id, email: (c?.email as string | null) ?? null, phone: d.phone, marketing: true,
+          subject: `Checking in from ${tenantName}`,
+          body: withOptOutFooter(d.text, tenantName),
+        })
+        if (res.sent) {
+          await supabaseAdmin.from('contacts').update({ last_contacted_at: new Date().toISOString() }).eq('id', d.id).eq('tenant_id', tenant_id)
           count++
-        } catch (err) {
-          console.error('[coldLeadNudge] send failed (non-fatal)', err)
+        } else if (res.reason === 'failed') {
+          console.error('[coldLeadNudge] send failed (non-fatal)', res.error)
         }
       }
       return count
@@ -151,5 +153,20 @@ export const coldLeadNudgeEngine = inngest.createFunction(
     }
 
     return { tenant_id, status: 'sent', count: sent }
-  },
+}
+
+export const coldLeadNudgeEngine = inngest.createFunction(
+  { id: 'cold-lead-nudge-engine', retries: 2, triggers: [{ event: 'adminos/sales.cold-lead-check' }] },
+  coldLeadNudgeHandler,
 )
+
+/** Monday 08:00 on our own scheduler (Inngest is not the runner for AdminOS). */
+export async function runColdLeadNudges(): Promise<{ tenants: number }> {
+  const tenants = await fetchAll<{ id: string }>((from, to) =>
+    supabaseAdmin.from('tenants').select('id').eq('active', true).order('id').range(from, to))
+  const step = { run: async <T,>(_id: string, fn: () => Promise<T> | T): Promise<T> => fn() }
+  for (const t of tenants) {
+    await coldLeadNudgeHandler({ event: { data: { tenant_id: t.id } }, step }).catch((e: Error) => console.error('[coldLeadNudge]', t.id, e.message))
+  }
+  return { tenants: tenants.length }
+}

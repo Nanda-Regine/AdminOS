@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
+import { messageCustomer } from '@/lib/messaging/customer'
 import { verifyTwilioSignature, twilioWebhookUrl } from '@/lib/security/twilio'
 
 export const runtime = 'nodejs'
@@ -29,6 +29,10 @@ export async function POST(request: NextRequest) {
   }
   const mappedStatus = statusMap[callStatus] ?? callStatus
 
+  // Was it already completed? Then a Twilio retry must not send the follow-up again.
+  const { data: prior } = await supabaseAdmin.from('call_logs').select('status').eq('twilio_call_sid', callSid).maybeSingle()
+  const firstCompletion = prior?.status !== 'completed'
+
   const { data: callLog } = await supabaseAdmin
     .from('call_logs')
     .update({
@@ -41,8 +45,9 @@ export async function POST(request: NextRequest) {
     .select('id, tenant_id, from_number, summary, transcript')
     .maybeSingle()
 
-  // Auto WhatsApp follow-up on completed calls
-  if (callLog && mappedStatus === 'completed') {
+  // Follow-up on completed calls: by email when the caller is a contact with an
+  // email (WhatsApp is off). Sent once per call.
+  if (callLog && mappedStatus === 'completed' && firstCompletion) {
     const { tenant_id: tenantId, from_number: from, summary, transcript } = callLog
 
     const { data: tenant } = await supabaseAdmin
@@ -57,17 +62,16 @@ export async function POST(request: NextRequest) {
       ?? 'a general enquiry'
 
     const message =
-      `Hi! Thanks for calling ${businessName}.\n\n` +
+      `Hi, thanks for calling ${businessName}.\n\n` +
       `Here's a summary of our call: ${callSummary}\n\n` +
-      `We'll be in touch shortly. Reply here if you need anything.`
+      `We'll be in touch shortly. Reply to this email if you need anything.`
 
-    await sendAsTenant(tenantId, from, message).catch(() => {})
-
-    // call_logs has no whatsapp_sent column (no idempotency flag at all) —
-    // this update always silently failed. Removed rather than left as dead
-    // code; note this means a Twilio webhook retry for the same call would
-    // re-send the WhatsApp follow-up. Needs a real column (migration) to
-    // fix properly — flagging rather than guessing a workaround.
+    const { data: contact } = await supabaseAdmin.from('contacts').select('email')
+      .eq('tenant_id', tenantId).eq('phone', from).is('deleted_at', null).limit(1).maybeSingle()
+    await messageCustomer({
+      tenantId, email: (contact?.email as string | null) ?? null, phone: from,
+      subject: `Thanks for calling ${businessName}`, body: message,
+    }).catch(() => {})
   }
 
   return new NextResponse('OK', { status: 200 })

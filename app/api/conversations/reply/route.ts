@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
 import { withRoute, unwrap, RouteError } from '@/lib/api/withRoute'
+import { messageCustomer } from '@/lib/messaging/customer'
 
 const bodySchema = z.object({
   conversationId: z.string().uuid(),
@@ -48,7 +49,15 @@ export const POST = withRoute({
     // Nothing to send: the visitor's chat widget polls this conversation's replies.
     // A person replying here also stops the AI from answering this chat again.
   } else if (channel === 'email') {
-    throw new RouteError(501, 'Email replies are not available yet — reply on WhatsApp or by phone.', 'not_available')
+    // Dec 29 2026: replies go by email as the business (was a 501).
+    const to = String(conv.contact_identifier ?? '').trim()
+    if (!to.includes('@')) throw new RouteError(400, 'This conversation has no email address to reply to.', 'no_recipient')
+    const { data: t } = await supabaseAdmin.from('tenants').select('name').eq('id', ctx.tenantId).maybeSingle()
+    const sent = await messageCustomer({ tenantId: ctx.tenantId, email: to, subject: `Re: your message to ${t?.name ?? 'us'}`, body: body.message })
+    if (!sent.sent) {
+      console.error('[conversations/reply] email send failed', sent.reason)
+      throw new RouteError(502, 'The email could not be sent. Please try again in a minute.', 'send_failed')
+    }
   }
 
   const now = new Date().toISOString()

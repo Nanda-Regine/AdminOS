@@ -11,6 +11,8 @@ import { trialExpiryCronHandler } from '@/inngest/functions/trialExpiry'
 import { reconcileBilling } from '@/lib/billing/reconcile'
 import { sequencesCronHandler } from '@/inngest/functions/sequencesCron'
 import { runWellnessCheckIns } from '@/lib/workflows/wellness'
+import { runColdLeadNudges } from '@/inngest/functions/salesColdLeads'
+import { copyHubAttachmentsToR2 } from '@/lib/hub/copyToR2'
 import { benchmarkCalculateFunctionHandler } from '@/inngest/functions/benchmarkCalculate'
 import { loyaltyExpiryFunctionHandler } from '@/inngest/functions/loyaltyExpiry'
 import { fanOutBriefCronHandler } from '@/inngest/functions/fanOutBrief'
@@ -56,6 +58,8 @@ export const JOBS: JobDef[] = [
   { id: 'billing-reconcile', cron: '15 3 * * *', run: () => reconcileBilling() },
   // Dec 29 2026: these two were never scheduled anywhere (WhatsApp-era Inngest code).
   { id: 'sequences-hourly', cron: '7 * * * *', run: () => sequencesCronHandler(jobCtx) },
+  { id: 'hub-files-to-r2', cron: '*/30 * * * *', run: () => copyHubAttachmentsToR2() },
+  { id: 'cold-lead-nudges-monday', cron: 'TZ=Africa/Johannesburg 0 8 * * 1', run: () => runColdLeadNudges() },
   { id: 'wellness-checkins-monday', cron: 'TZ=Africa/Johannesburg 0 8 * * 1', run: () => runWellnessCheckIns() },
   { id: 'benchmark-calculate-weekly', cron: '0 2 * * 0', run: () => benchmarkCalculateFunctionHandler(jobCtx) },
   { id: 'loyalty-expiry-year-end', cron: '0 23 31 12 *', run: () => loyaltyExpiryFunctionHandler(jobCtx) },
