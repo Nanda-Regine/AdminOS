@@ -58,7 +58,8 @@ const PUBLIC_PREFIXES = [
 // token and expiry.
 const PUBLIC_PATTERNS = [
   /^\/api\/contracts\/[^/]+\/sign\/?$/,
-  /^\/api\/portal\/[a-f0-9]{64}\/paid\/?$/,   // client portal "I've paid": the token is the credential
+  /^\/api\/portal\/[a-f0-9]{64}\/paid\/?$/,
+  /^\/api\/files\/hub\/[0-9a-f-]{36}\/?$/,      // chat files: the 5-minute signed link is the credential   // client portal "I've paid": the token is the credential
   // An employee's own payslip by its expiring view token (staff have no login).
   /^\/api\/payslips\/view\/[a-f0-9]{64}\/?$/,
   // A customer answering an NPS survey by its token (customers have no login).

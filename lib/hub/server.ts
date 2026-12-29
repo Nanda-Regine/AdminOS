@@ -17,6 +17,8 @@ import {
   type ChannelKind, type MemberRole, type Membership,
 } from '@/lib/hub/rules'
 import { HUB_BUCKET, cleanFileName, sniffAttachment } from '@/lib/hub/files'
+import { filesBucket } from '@/lib/storage/files'
+import { LINK_TTL_SECONDS, signLink } from '@/lib/storage/signedLink'
 
 export interface Caller {
   userId: string
@@ -679,13 +681,23 @@ export async function addAttachment(caller: Caller, channelId: string, file: Blo
   const bytes = new Uint8Array(await file.arrayBuffer())
   const type = sniffAttachment(bytes, fileName)
   if (!type) throw badRequest('That kind of file cannot be sent. Photos, PDFs, Office files, text, CSV and voice notes are allowed.')
-  const path = `${caller.tenantId}/${channelId}/${crypto.randomUUID()}.${type.ext}`
-  const stored = await supabaseAdmin.storage.from(HUB_BUCKET).upload(path, bytes, { contentType: type.mime, upsert: false })
-  if (stored.error) throw stored.error
+  // Our own R2 bucket (house rule: files on Cloudflare R2, not Supabase Storage).
+  // Supabase Storage only when R2 is not bound or no link secret is set (local dev).
+  const bucket = process.env.FILE_LINK_SECRET ? await filesBucket().catch(() => null) : null
+  const storage = bucket ? 'r2' : 'supabase'
+  const path = bucket
+    ? `${caller.tenantId}/hub/${channelId}/${crypto.randomUUID()}.${type.ext}`
+    : `${caller.tenantId}/${channelId}/${crypto.randomUUID()}.${type.ext}`
+  if (bucket) {
+    await bucket.put(path, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, { httpMetadata: { contentType: type.mime } })
+  } else {
+    const stored = await supabaseAdmin.storage.from(HUB_BUCKET).upload(path, bytes, { contentType: type.mime, upsert: false })
+    if (stored.error) throw stored.error
+  }
   const row = unwrap(await supabaseAdmin
     .from('hub_attachments')
     .insert({
-      tenant_id: caller.tenantId, channel_id: channelId, uploaded_by: caller.userId, path,
+      tenant_id: caller.tenantId, channel_id: channelId, uploaded_by: caller.userId, path, storage,
       name: cleanFileName(fileName, type.ext), mime: type.mime, kind: type.kind, size_bytes: bytes.length,
       duration_s: type.kind === 'audio' ? durationS : null,
     })
@@ -703,7 +715,7 @@ export async function attachmentUrl(caller: Caller, attachmentId: string): Promi
   const gone = 'File not found'
   const a = unwrap(await supabaseAdmin
     .from('hub_attachments')
-    .select('channel_id, message_id, uploaded_by, path, name, kind')
+    .select('id, channel_id, message_id, uploaded_by, path, name, kind, storage')
     .eq('id', attachmentId)
     .eq('tenant_id', caller.tenantId)
     .is('deleted_at', null)
@@ -714,6 +726,14 @@ export async function attachmentUrl(caller: Caller, attachmentId: string): Promi
   } else {
     if (a.uploaded_by !== caller.userId) throw notFound(gone)
     await loadChannel(caller, a.channel_id as string)
+  }
+  if (a.storage === 'r2') {
+    const secret = process.env.FILE_LINK_SECRET ?? ''
+    const exp = Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS
+    const download = a.kind === 'file'
+    const sig = await signLink(secret, { scope: 'hub', id: a.id as string, tenantId: caller.tenantId, exp, download })
+    const base = (process.env.NEXT_PUBLIC_APP_URL || 'https://adminos.co.za').replace(/\/$/, '')
+    return `${base}/api/files/hub/${a.id}?t=${caller.tenantId}&exp=${exp}&d=${download ? 1 : 0}&sig=${sig}`
   }
   const { data, error } = await supabaseAdmin.storage
     .from(HUB_BUCKET)
