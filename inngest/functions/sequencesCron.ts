@@ -1,6 +1,5 @@
-import { inngest } from '@/inngest/client'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendWhatsAppMessage } from '@/lib/whatsapp/send'
+import { messageCustomer } from '@/lib/messaging/customer'
 import { phoneMayBeMarketed } from '@/lib/reach/audience'
 import { withOptOutFooter, personalise } from '@/lib/reach/consent'
 
@@ -11,9 +10,11 @@ import { withOptOutFooter, personalise } from '@/lib/reach/consent'
 //   step (an opt-out cancels the enrollment), and every message carries the
 //   business name + opt-out line.
 
-export const sequencesCronFunction = inngest.createFunction(
-  { id: 'sequences-cron', retries: 0, triggers: [{ cron: '0 * * * *' }] },
-  async ({ step }: any) => {
+// Dec 29 2026: WhatsApp is off, so steps go by email (the contact's email, found
+// by the enrolment's identifier: an email, or a phone matched to a contact), with
+// an unsubscribe link and the opt-out list honoured. Runs on our own scheduler
+// (lib/scheduler/registry 'sequences-hourly'); it was never registered anywhere.
+export const sequencesCronHandler = async ({ step }: any) => {
     const enrollments = await step.run('fetch-due-enrollments', async () => {
       const { data } = await supabaseAdmin
         .from('sequence_enrollments')
@@ -32,7 +33,7 @@ export const sequencesCronFunction = inngest.createFunction(
     const [sequences, tenants] = await step.run('load-lookups', async () => {
       const [seqRes, tenantRes] = await Promise.all([
         supabaseAdmin.from('whatsapp_sequences').select('id, steps, tenant_id').is('deleted_at', null).in('id', sequenceIds),
-        supabaseAdmin.from('tenants').select('id, name, meta_phone_number_id').in('id', tenantIds),
+        supabaseAdmin.from('tenants').select('id, name').in('id', tenantIds),
       ])
       return [seqRes.data ?? [], tenantRes.data ?? []]
     })
@@ -48,7 +49,7 @@ export const sequencesCronFunction = inngest.createFunction(
         const seq    = seqMap[enrollment.sequence_id] as { steps: Array<{ delay_hours: number; message: string }> } | undefined
         const tenant = tenantMap[enrollment.tenant_id] as { name?: string; meta_phone_number_id?: string } | undefined
 
-        if (!seq || !tenant?.meta_phone_number_id) {
+        if (!seq || !tenant) {
           await supabaseAdmin
             .from('sequence_enrollments')
             .update({ status: 'cancelled' })
@@ -70,7 +71,9 @@ export const sequencesCronFunction = inngest.createFunction(
 
         const step_item = steps[stepIndex]
 
-        if (!(await phoneMayBeMarketed(enrollment.tenant_id, enrollment.contact_identifier))) {
+        const ident = String(enrollment.contact_identifier ?? '').trim()
+        const isEmail = ident.includes('@')
+        if (!isEmail && !(await phoneMayBeMarketed(enrollment.tenant_id, ident))) {
           await supabaseAdmin
             .from('sequence_enrollments')
             .update({ status: 'cancelled' })
@@ -78,11 +81,26 @@ export const sequencesCronFunction = inngest.createFunction(
           return
         }
 
-        try {
-          await sendWhatsAppMessage(tenant.meta_phone_number_id, enrollment.contact_identifier,
-            withOptOutFooter(personalise(step_item.message, null), tenant.name))
-        } catch (err) {
-          console.error(`[sequences-cron] send failed for enrollment ${enrollment.id}:`, err)
+        let email: string | null = isEmail ? ident : null
+        let name: string | null = null
+        {
+          const q = supabaseAdmin.from('contacts').select('email, full_name').eq('tenant_id', enrollment.tenant_id).is('deleted_at', null).limit(1)
+          const { data: c } = await (isEmail ? q.ilike('email', ident) : q.eq('phone', ident)).maybeSingle()
+          email = email ?? ((c?.email as string | null) ?? null)
+          name = (c?.full_name as string | null) ?? null
+        }
+        const sent = await messageCustomer({
+          tenantId: enrollment.tenant_id, email, phone: isEmail ? null : ident, marketing: true,
+          subject: `A message from ${tenant.name ?? 'us'}`,
+          body: withOptOutFooter(personalise(step_item.message, name), tenant.name ?? ''),
+        })
+        if (!sent.sent && sent.reason !== 'failed') {
+          // No email for this contact, or they opted out: stop the sequence.
+          await supabaseAdmin.from('sequence_enrollments').update({ status: 'cancelled' }).eq('id', enrollment.id)
+          return
+        }
+        if (!sent.sent) {
+          console.error(`[sequences-cron] send failed for enrollment ${enrollment.id}:`, sent.error)
           failed++
           const retryAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
           await supabaseAdmin
@@ -113,5 +131,4 @@ export const sequencesCronFunction = inngest.createFunction(
     }
 
     return { processed, failed }
-  }
-)
+}

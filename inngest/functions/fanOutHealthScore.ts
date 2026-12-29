@@ -5,7 +5,7 @@ import { fetchAll } from '@/lib/supabase/fetchAll'
 export const fanOutHealthScoreCronHandler = async ({ step }: any) => {
   const tenants = await step.run('fetch-tenants', async () => {
     return fetchAll<{ id: string }>((from, to) =>
-      supabaseAdmin.from('tenants').select('id').not('plan', 'eq', 'cancelled').order('id').range(from, to))
+      supabaseAdmin.from('tenants').select('id').eq('active', true).order('id').range(from, to)) // plan_type has no 'cancelled' value; that filter crashed nightly
   })
 
   if (!tenants.length) return { triggered: 0 }

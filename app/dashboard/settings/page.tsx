@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { SettingSwitch } from './SettingSwitch'
 import { WebsiteChatCard } from './WebsiteChatCard'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { TopBar } from '@/components/dashboard/TopBar'
@@ -90,6 +91,14 @@ export default async function SettingsPage() {
           <WebsiteChatCard
             snippet={`<script src="${(process.env.NEXT_PUBLIC_APP_URL || 'https://adminos.co.za').replace(/\/$/, '')}/api/widget/${tenant.id}/script" async></script>`}
             aiReply={s.widget_ai_reply !== false} />
+        </Card>
+
+        {/* Staff wellness check-ins */}
+        <Card>
+          <h3 className="font-semibold text-[var(--text-primary)] mb-3">Staff Check-ins</h3>
+          <SettingSwitch field="wellnessCheckins" initial={s.wellness_checkins === true}
+            title="Weekly wellness check-in"
+            description="Every Monday morning, staff with the app get one question: how are you feeling this week? Answers stay on their own record; you are only told when someone's answers have been low for a while, so you can offer support. Off until you switch it on." />
         </Card>
 
         {/* Business logo */}

@@ -17,7 +17,7 @@ Notifications.setNotificationHandler({
 })
 
 /** Screens a push may open. Anything else in a payload is ignored. */
-const ROUTES = new Set(['/', '/leave', '/tasks', '/approvals', '/expenses', '/pay', '/notifications', '/announcements', '/handbook', '/inbox', '/clock'])
+const ROUTES = new Set(['/', '/leave', '/tasks', '/approvals', '/expenses', '/pay', '/notifications', '/announcements', '/handbook', '/inbox', '/clock', '/wellness'])
 
 const CHAT_ROUTE = /^\/hub\/[0-9a-f-]{36}$/
 

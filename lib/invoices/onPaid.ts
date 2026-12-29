@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
+import { messageCustomer } from '@/lib/messaging/customer'
 import { notifyTenant } from '@/lib/notifications/notify'
 import { getTenantAutonomy } from '@/lib/autonomy/config'
 import { resolveTier } from '@/lib/autonomy/tiers'
@@ -40,20 +40,23 @@ export async function handleInvoicePaid(invoice: PaidInvoice, userId: string): P
     .eq('tenant_id', invoice.tenant_id)
     .eq('first_invoice_sent', false)
 
-  // Autonomy: money/payment_receipt — thank the customer automatically.
-  // Default tier is 'A' (send). 'B'/'C' hold — the owner alert above
-  // already tells them the payment landed, so no extra draft is needed.
-  if (invoice.contact_phone) {
-    const tier = resolveTier(await getTenantAutonomy(invoice.tenant_id), 'money', 'payment_receipt')
-    if (tier === 'A') {
-      const amountStr = `R${Number(invoice.amount_paid ?? invoice.amount).toLocaleString('en-ZA')}`
-      const ref = invoice.reference ?? invoice.id.slice(0, 8)
-      const thankYou = `Hi ${invoice.contact_name ?? 'there'}, thank you — we've received your payment of ${amountStr} for invoice ${ref}. Much appreciated!`
-      try {
-        await sendAsTenant(invoice.tenant_id, invoice.contact_phone, thankYou)
-      } catch (err) {
-        console.error('[invoices] payment receipt send failed (non-fatal)', err)
-      }
-    }
+  // Autonomy: money/payment_receipt — thank the customer automatically, by email
+  // (WhatsApp is off). Default tier is 'A' (send). 'B'/'C' hold — the owner alert
+  // above already tells them the payment landed, so no extra draft is needed.
+  const tier = resolveTier(await getTenantAutonomy(invoice.tenant_id), 'money', 'payment_receipt')
+  if (tier === 'A') {
+    const { data: row } = await supabaseAdmin.from('invoices')
+      .select('contact_email, contacts(email)').eq('id', invoice.id).eq('tenant_id', invoice.tenant_id).maybeSingle()
+    const linked = (row as { contacts?: { email?: string | null } | { email?: string | null }[] | null } | null)?.contacts
+    const email = (row as { contact_email?: string | null } | null)?.contact_email
+      ?? (Array.isArray(linked) ? linked[0]?.email : linked?.email) ?? null
+    const amountStr = `R${Number(invoice.amount_paid ?? invoice.amount).toLocaleString('en-ZA', { minimumFractionDigits: 2 })}`
+    const ref = invoice.reference ?? invoice.id.slice(0, 8)
+    const sent = await messageCustomer({
+      tenantId: invoice.tenant_id, email, phone: invoice.contact_phone,
+      subject: `Payment received: invoice ${ref}`,
+      body: `Hi ${invoice.contact_name ?? 'there'},\n\nThank you, we've received your payment of ${amountStr} for invoice ${ref}.\n\nMuch appreciated.`,
+    })
+    if (!sent.sent && sent.reason === 'failed') console.error('[invoices] payment thank-you failed (non-fatal)', sent.error)
   }
 }

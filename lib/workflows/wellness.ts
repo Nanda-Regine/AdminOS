@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
+import { pushToUsers } from '@/lib/notifications/push'
+import { notifyTenant } from '@/lib/notifications/notify'
 import { writeAuditLog } from '@/lib/security/audit'
 
 async function getActiveStaff(tenantId: string) {
@@ -25,6 +26,19 @@ async function getRecentWellnessScores(staffId: string, days: number) {
 }
 
 async function alertManager(tenantId: string, staffId: string, type: string, value: number): Promise<void> {
+  // Tell the owner, gently and without the scores (the trend is the signal).
+  if (type === 'burnout_risk') {
+    const { data: st } = await supabaseAdmin.from('staff').select('full_name').eq('id', staffId).eq('tenant_id', tenantId).maybeSingle()
+    const first = String(st?.full_name ?? 'Someone').split(' ')[0]
+    await notifyTenant(tenantId, {
+      type: 'wellness.support',
+      title: `${first} may be having a hard few weeks`,
+      body: `Their recent check-ins have been low. A quiet, private conversation can help. Answers are not shown, only the trend.`,
+      actionUrl: `/dashboard/staff/${staffId}`,
+      dedupeKey: `wellness-support:${staffId}`,
+      dedupeHours: 24 * 14,
+    }).catch((e: Error) => console.error('[wellness] notify', e.message))
+  }
   await supabaseAdmin.from('audit_log').insert({
     tenant_id: tenantId,
     actor: 'system',
@@ -35,24 +49,34 @@ async function alertManager(tenantId: string, staffId: string, type: string, val
   })
 }
 
-export async function sendWellnessCheckIn(tenantId: string): Promise<void> {
+/**
+ * Weekly staff check-in (Dec 29 2026): a notification on the staff app (and web),
+ * answered with one tap on /wellness (POST /api/me/wellness). Was a WhatsApp
+ * message, which stopped when WhatsApp was switched off. Only staff with a login.
+ */
+export async function sendWellnessCheckIn(tenantId: string): Promise<{ staffCount: number; sent: number }> {
   const staff = await getActiveStaff(tenantId)
-
-  for (const member of staff) {
-    if (!member.phone) continue
-
-    const firstName = member.full_name.split(' ')[0]
-    await sendAsTenant(tenantId, member.phone,
-      `Good morning ${firstName}! Quick check-in — how are you feeling today?\n\nReply:\n1 = Tough day\n2 = Getting by\n3 = Good\n4 = Great\n5 = On fire 🔥`,
-    )
-  }
+  const userIds = staff.map((m: { user_id?: string | null }) => m.user_id).filter((u): u is string => !!u)
+  const res = userIds.length
+    ? await pushToUsers(tenantId, userIds, { title: 'Quick check-in', body: 'How are you feeling this week? One tap to answer.', route: '/wellness' })
+    : { sent: 0 }
 
   await writeAuditLog({
     tenantId,
     actor: 'system',
     action: 'wellness.checkin_sent',
-    metadata: { staffCount: staff.length },
+    metadata: { staffCount: userIds.length, sent: res.sent },
   })
+  return { staffCount: userIds.length, sent: res.sent }
+}
+
+/** Monday job: check-ins for businesses that switched them on (Settings). */
+export async function runWellnessCheckIns(): Promise<{ tenants: number }> {
+  const { data, error } = await supabaseAdmin.from('tenants').select('id, settings').eq('active', true).limit(5000)
+  if (error) throw new Error(`tenants read: ${error.message}`)
+  const on = (data ?? []).filter((t) => ((t.settings ?? {}) as Record<string, unknown>).wellness_checkins === true)
+  for (const t of on) await sendWellnessCheckIn(t.id as string).catch((e: Error) => console.error('[wellness]', t.id, e.message))
+  return { tenants: on.length }
 }
 
 export async function recordWellnessScore(
@@ -79,7 +103,8 @@ export async function recordWellnessScore(
   if (saveErr) console.error('[wellness] failed to save check-in', { staffId, code: saveErr.code })
 
   // Check burnout risk
-  const recentScores = await getRecentWellnessScores(staffId, 7)
+  // Weekly check-ins: the last 3 answers within 4 weeks.
+  const recentScores = (await getRecentWellnessScores(staffId, 28)).slice(-3)
   if (recentScores.length >= 3) {
     const avg = recentScores.reduce((a, b) => a + b.score, 0) / recentScores.length
     if (avg < 2.5) {
