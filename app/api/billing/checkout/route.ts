@@ -19,10 +19,13 @@ import { checkPermission } from '@/lib/auth/permissions'
 const PLAN_MAP: Record<string, string> = {
   solo: 'adminos_solo', grow: 'adminos_grow', operate: 'adminos_operate', scale: 'adminos_scale', partner: 'adminos_partner',
 }
+// On sale (Dec 29 2026): Ring, Client Portal (standalone below Grow) and staff packs.
+// Reach and Languages are off sale: their checkout keys are gone so no new purchase starts.
 const ADDON_MAP: Record<string, string> = {
-  ring: 'adminos_ring', reach: 'adminos_reach',
-  languages: 'adminos_languages', client_portal: 'adminos_client_portal',
+  ring: 'adminos_ring', client_portal: 'adminos_client_portal', staff_pack: 'adminos_staff_pack',
 }
+// Yearly = pay 10 months, get 12. Partner is not self-serve.
+const ANNUAL_PLANS = new Set(['solo', 'grow', 'operate', 'scale'])
 const HUB_URL = (process.env.PAYSTACK_HUB_URL || 'https://jarvis.mirembemuse.co.za').replace(/\/$/, '')
 
 export async function GET(request: Request) {
@@ -37,7 +40,9 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const plan  = searchParams.get('plan')
   const addon = searchParams.get('addon')
-  const planKey = plan ? PLAN_MAP[plan] : addon ? ADDON_MAP[addon] : undefined
+  const annual = searchParams.get('interval') === 'annual'
+  if (plan && annual && !ANNUAL_PLANS.has(plan)) return new NextResponse('No yearly option for this plan', { status: 400 })
+  const planKey = plan ? (PLAN_MAP[plan] && (annual ? `${PLAN_MAP[plan]}_annual` : PLAN_MAP[plan])) : addon ? ADDON_MAP[addon] : undefined
   if (!planKey) return new NextResponse('Invalid plan or addon', { status: 400 })
 
   const tid = (user.app_metadata?.tenant_id as string) || ''

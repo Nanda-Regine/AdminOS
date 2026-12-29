@@ -36,7 +36,7 @@ async function billingEmails(tenantId: string): Promise<string[]> {
   return Array.from(emails)
 }
 
-async function hubSubs(email: string, secret: string): Promise<HubSub[]> {
+export async function hubSubs(email: string, secret: string): Promise<HubSub[]> {
   const r = await fetch(`${HUB_URL}/api/paystack/subscription?email=${encodeURIComponent(email)}&app=adminos`, {
     headers: { 'x-hub-secret': secret },
     signal: AbortSignal.timeout(20_000),
@@ -52,11 +52,11 @@ export async function reconcileBilling(): Promise<{ checked: number; healed: num
 
   const { data: subs, error } = await supabaseAdmin
     .from('subscriptions')
-    .select(`tenant_id, status, plan, current_period_end, ${ADDON_COLS.join(', ')}`)
+    .select(`tenant_id, status, plan, current_period_end, extra_staff_packs, ${ADDON_COLS.join(', ')}`)
   if (error) throw new Error(`subscriptions read failed: ${error.message}`)
 
   const targets = (subs ?? []).filter((s: Record<string, unknown>) =>
-    s.status === 'active' || s.status === 'cancelled' || ADDON_COLS.some((c) => s[c] === true))
+    s.status === 'active' || s.status === 'cancelled' || Number(s.extra_staff_packs) > 0 || ADDON_COLS.some((c) => s[c] === true))
 
   const out = { checked: 0, healed: 0, doubleBilled: 0, errors: 0 }
   for (const s of targets as Record<string, unknown>[]) {
@@ -81,12 +81,15 @@ export async function reconcileBilling(): Promise<{ checked: number; healed: num
       if (d.plan) {
         update.plan = d.plan.plan
         update.status = d.plan.status
+        update.billing_interval = d.plan.interval
+        if (d.plan.code) update.paystack_plan_code = d.plan.code
         if (d.plan.periodEnd) update.current_period_end = d.plan.periodEnd
         if (d.plan.status === 'active' && tenant?.plan !== d.plan.plan) {
           const { error: te } = await supabaseAdmin.from('tenants').update({ plan: d.plan.plan, active: true }).eq('id', tenantId)
           if (te) throw new Error(`tenant update failed: ${te.message}`)
         }
       }
+      if (d.staffPacks !== null) update.extra_staff_packs = d.staffPacks
       for (const a of d.addons) {
         update[`addon_${a.addon}`] = true
         update[`addon_${a.addon}_expires_at`] = a.expiresAt
@@ -101,7 +104,7 @@ export async function reconcileBilling(): Promise<{ checked: number; healed: num
         // Same job as after a plan payment: cancel every other plan subscription.
         await emitEvents([{
           name: 'adminos/billing.plan_activated',
-          data: { tenant_id: tenantId, plan: d.plan.plan, email: payer },
+          data: { tenant_id: tenantId, plan: d.plan.plan, email: payer, plan_code: d.plan.code },
           dedupeKey: `reconcile:${tenantId}:${d.plan.plan}:${now.slice(0, 10)}`,
         }])
         out.doubleBilled++

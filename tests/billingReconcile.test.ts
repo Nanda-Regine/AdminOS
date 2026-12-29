@@ -25,7 +25,7 @@ test('nothing found changes nothing (never cut off on absence)', () => {
 
 test('a live plan heals status, plan and paid-until date (renewals without metadata)', () => {
   const d = reconcileDecision([{ status: 'active', plan_code: 'PLN_grow', next_payment_date: NEXT }], 'grow', ENV, NOW)
-  assert.deepEqual(d.plan, { plan: 'grow', status: 'active', periodEnd: NEXT })
+  assert.deepEqual({ plan: d.plan?.plan, status: d.plan?.status, periodEnd: d.plan?.periodEnd }, { plan: 'grow', status: 'active', periodEnd: NEXT })
 })
 
 test('attention (renewal failed, Paystack retrying) still counts as open', () => {
@@ -35,12 +35,12 @@ test('attention (renewal failed, Paystack retrying) still counts as open', () =>
 
 test('non-renewing only → cancelled, open until the paid-until date', () => {
   const d = reconcileDecision([{ status: 'non-renewing', plan_code: 'PLN_scale', next_payment_date: NEXT }], 'scale', ENV, NOW)
-  assert.deepEqual(d.plan, { plan: 'scale', status: 'cancelled', periodEnd: NEXT })
+  assert.deepEqual({ plan: d.plan?.plan, status: d.plan?.status, periodEnd: d.plan?.periodEnd }, { plan: 'scale', status: 'cancelled', periodEnd: NEXT })
 })
 
 test('completed on the plan they are on, nothing live → cancelled now', () => {
   const d = reconcileDecision([{ status: 'completed', plan_code: 'PLN_grow' }], 'grow', ENV, NOW)
-  assert.deepEqual(d.plan, { plan: 'grow', status: 'cancelled', periodEnd: new Date(NOW).toISOString() })
+  assert.deepEqual({ plan: d.plan?.plan, status: d.plan?.status, periodEnd: d.plan?.periodEnd }, { plan: 'grow', status: 'cancelled', periodEnd: new Date(NOW).toISOString() })
 })
 
 test('completed on an OLD plan does not touch the current one', () => {

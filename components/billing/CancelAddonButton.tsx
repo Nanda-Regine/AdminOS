@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 
 // Cancel a single add-on. Posts to /api/billing/addons/cancel, which scopes the Paystack
 // cancel to this add-on's plan only (never the plan or other add-ons).
-export function CancelAddonButton({ slug }: { slug: string }) {
+export function CancelAddonButton({ slug, label = label }: { slug: string; label?: string }) {
   const router = useRouter()
   const [state, setState] = useState<'idle' | 'confirm' | 'working' | 'error'>('idle')
   const [msg, setMsg] = useState('')

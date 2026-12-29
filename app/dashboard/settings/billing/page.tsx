@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { STAFF_PACK_SIZE, staffLimit } from '@/lib/billing/accessLogic'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { TopBar } from '@/components/dashboard/TopBar'
 import { PlanBadge } from '@/components/ui/PlanBadge'
@@ -65,7 +66,7 @@ export default async function BillingPage({
 
   const tenantId = user.app_metadata?.tenant_id as string
 
-  const [tenantRes, subRes, paymentRes, plansRes, addonsRes] = await Promise.all([
+  const [tenantRes, subRes, paymentRes, plansRes, addonsRes, staffRes] = await Promise.all([
     supabaseAdmin.from('tenants').select('plan, name, created_at').eq('id', tenantId).single(),
     // Any-status row (one per tenant): add-on state is the addon_<slug> boolean,
     // independent of subscription.status. Plan comes from tenants.plan below.
@@ -78,6 +79,7 @@ export default async function BillingPage({
     supabaseAdmin.from('addon_catalogue')
       .select('slug, display_name, description, price_monthly, price_annual')
       .eq('active', true).order('price_monthly'),
+    supabaseAdmin.from('staff').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).is('deleted_at', null),
   ])
 
   const tenant = tenantRes.data
@@ -96,6 +98,12 @@ export default async function BillingPage({
   // Add-ons the current plan bundles for free.
   const currentPlanRow  = plans.find(p => p.slug === currentPlan)
   const bundledAddons   = new Set<string>(currentPlanRow?.included_addons ?? [])
+
+  // Staff used vs covered (plan cap + 5 per extra-staff pack).
+  const staffCount  = staffRes.count ?? 0
+  const staffPacks  = Number((sub as { extra_staff_packs?: number } | null)?.extra_staff_packs ?? 0)
+  const staffCap    = staffLimit(currentPlanRow?.max_staff ?? null, staffPacks)
+  const billedYearly = (sub as { billing_interval?: string } | null)?.billing_interval === 'annual'
 
   // Trial state comes from the subscription (the auto_create_subscription trigger
   // sets status='trialing' + trial_ends_at on signup). tenant.plan is 'solo' for
@@ -147,7 +155,7 @@ export default async function BillingPage({
                   : trialExpired
                     ? `Your free trial ended ${trialEndsAt.toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg' })} — choose a plan to keep AdminOS`
                     : hasActiveSub
-                      ? `Active since ${new Date(sub.created_at ?? tenant.created_at).toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg' })}`
+                      ? `Active since ${new Date(sub.created_at ?? tenant.created_at).toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg' })}${billedYearly ? ' · billed yearly' : ' · billed monthly'}`
                       : `Member since ${createdAt.toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg' })}`}
               </p>
             </div>
@@ -172,7 +180,7 @@ export default async function BillingPage({
         {/* Plan cards */}
         <section>
           <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Choose a Plan</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             {plans.map((plan) => {
               const isCurrent = currentPlan === plan.slug
               const highlight = plan.slug === 'operate'
@@ -217,12 +225,19 @@ export default async function BillingPage({
                       {isOnTrial || trialExpired ? 'Start plan' : 'Switch plan'}
                     </a>
                   )}
+                  {plan.price_annual && plan.slug !== 'partner' && !(isCurrent && billedYearly) && (
+                    <a href={`/api/billing/checkout?plan=${plan.slug}&interval=annual`}
+                      className="mt-2 min-h-[44px] flex items-center justify-center text-xs font-medium rounded-xl"
+                      style={{ color: 'var(--indigo-light)', border: '1px dashed var(--border)' }}>
+                      Pay yearly: {zar(plan.price_annual)} (2 months free)
+                    </a>
+                  )}
                 </div>
               )
             })}
           </div>
           <p className="text-xs mt-3 text-center" style={{ color: 'var(--text-dim)' }}>
-            All plans billed monthly in ZAR · Annual billing saves 2 months · Cancel anytime · Secured by Paystack
+            Prices in ZAR · Monthly, or yearly with 2 months free · Switching plans cancels the old one automatically · Secured by Paystack
           </p>
         </section>
 
@@ -290,6 +305,33 @@ export default async function BillingPage({
             })}
           </div>
         </section>
+
+        {/* Extra staff */}
+        {staffCap !== null && (
+          <section>
+            <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Staff</h3>
+            <div className="glass rounded-2xl p-5 flex flex-col md:flex-row md:items-center gap-4 justify-between">
+              <div>
+                <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {staffCount} of {staffCap} staff used
+                </p>
+                <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Your plan covers {currentPlanRow?.max_staff ?? 0}
+                  {staffPacks > 0 ? `, plus ${staffPacks} extra pack${staffPacks === 1 ? '' : 's'} of ${STAFF_PACK_SIZE}` : ''}.
+                  Need more? Add {STAFF_PACK_SIZE} staff for R179 a month, without changing plan.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 md:w-56">
+                <a href="/api/billing/checkout?addon=staff_pack"
+                  className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl text-sm font-semibold"
+                  style={{ background: 'var(--indigo)', color: '#fff' }}>
+                  <Zap className="w-3.5 h-3.5" />Add {STAFF_PACK_SIZE} staff · R179/mo
+                </a>
+                {staffPacks > 0 && <CancelAddonButton slug="staff_pack" label="Remove all extra staff packs" />}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Payment history */}
         {payments.length > 0 && (

@@ -15,7 +15,7 @@
  *  - Two live plan subscriptions = double billing → keep the one they are on (or the
  *    highest), and cancel the rest (the caller queues adminos/billing.plan_activated).
  */
-import { ADDON_GRACE_DAYS, PLAN_RANK, planFromCode, type PlanSlug } from './accessLogic.ts'
+import { ADDON_GRACE_DAYS, PLAN_RANK, STAFF_PACK_ENV, planCodeInfo, type PlanInterval, type PlanSlug } from './accessLogic.ts'
 
 export interface HubSub {
   code?: string
@@ -29,10 +29,12 @@ const ADDONS: readonly AddonKey[] = ['ring', 'reach', 'languages', 'client_porta
 const addonEnv = (a: AddonKey) => `PAYSTACK_PLAN_ADMINOS_${a.toUpperCase()}`
 
 export interface ReconcileDecision {
-  plan?: { plan: PlanSlug; status: 'active' | 'cancelled'; periodEnd: string | null }
+  plan?: { plan: PlanSlug; interval: PlanInterval; code: string | null; status: 'active' | 'cancelled'; periodEnd: string | null }
   addons: { addon: AddonKey; expiresAt: string }[]
-  /** More than one live plan subscription: keep `plan.plan`, cancel the others. */
+  /** More than one live plan subscription: keep `plan.code`, cancel the others. */
   doubleBilled: boolean
+  /** Live extra-staff packs (each its own subscription). null = pack code not configured. */
+  staffPacks: number | null
 }
 
 const LIVE = new Set(['active', 'attention'])
@@ -50,27 +52,39 @@ export function reconcileDecision(
   env: Record<string, string | undefined>,
   now: number,
 ): ReconcileDecision {
-  const out: ReconcileDecision = { addons: [], doubleBilled: false }
+  const out: ReconcileDecision = { addons: [], doubleBilled: false, staffPacks: null }
 
-  const planSubs = subs
-    .map((s) => ({ s, plan: planFromCode(s.plan_code, env) }))
-    .filter((x): x is { s: HubSub; plan: PlanSlug } => x.plan !== null)
+  type PlanSub = { s: HubSub; plan: PlanSlug; interval: PlanInterval }
+  const planSubs: PlanSub[] = []
+  for (const s of subs) {
+    const info = planCodeInfo(s.plan_code, env)
+    if (info) planSubs.push({ s, ...info })
+  }
+  const pick = (x: PlanSub, status: 'active' | 'cancelled', periodEnd: string | null) =>
+    ({ plan: x.plan, interval: x.interval, code: x.s.plan_code ?? null, status, periodEnd })
 
   const live = planSubs.filter((x) => LIVE.has(String(x.s.status)))
   if (live.length) {
-    const distinct = Array.from(new Set(live.map((x) => x.plan)))
-    out.doubleBilled = distinct.length > 1
-    const keep = live.find((x) => x.plan === currentPlan)
+    // Two live plan codes = double billing, even for the same plan on two intervals
+    // (monthly → yearly). Keep the plan they are on (yearly first), else the highest.
+    out.doubleBilled = new Set(live.map((x) => x.s.plan_code)).size > 1
+    const onCurrent = live.filter((x) => x.plan === currentPlan)
+    const keep = onCurrent.find((x) => x.interval === 'annual') ?? onCurrent[0]
       ?? live.slice().sort((a, b) => PLAN_RANK[b.plan] - PLAN_RANK[a.plan])[0]
-    out.plan = { plan: keep.plan, status: 'active', periodEnd: iso(keep.s.next_payment_date) }
+    out.plan = pick(keep, 'active', iso(keep.s.next_payment_date))
   } else {
     const ending = planSubs.find((x) => x.s.status === 'non-renewing')
     if (ending) {
-      out.plan = { plan: ending.plan, status: 'cancelled', periodEnd: iso(ending.s.next_payment_date) }
+      out.plan = pick(ending, 'cancelled', iso(ending.s.next_payment_date))
     } else {
       const done = planSubs.find((x) => x.s.status === 'completed' && x.plan === currentPlan)
-      if (done) out.plan = { plan: done.plan, status: 'cancelled', periodEnd: new Date(now).toISOString() }
+      if (done) out.plan = pick(done, 'cancelled', new Date(now).toISOString())
     }
+  }
+
+  const packCode = env[STAFF_PACK_ENV]?.trim()
+  if (packCode) {
+    out.staffPacks = subs.filter((s) => s.plan_code === packCode && (LIVE.has(String(s.status)) || s.status === 'non-renewing')).length
   }
 
   for (const a of ADDONS) {

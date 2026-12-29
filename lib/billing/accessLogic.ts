@@ -137,14 +137,46 @@ export function replyLanguage(detected: string | null | undefined, hasLanguagesA
 
 // ─── Paystack plan codes ────────────────────────────────────────────────────
 
-/** The AdminOS env vars holding each plan's live Paystack code (same values as the hub). */
-export const planCodeEnv = (p: PlanSlug) => `PAYSTACK_PLAN_ADMINOS_${p.toUpperCase()}`
+export type PlanInterval = 'monthly' | 'annual'
+const INTERVALS: readonly PlanInterval[] = ['monthly', 'annual']
 
-/** Map a Paystack plan code back to our plan slug, from an env-like record. */
-export function planFromCode(code: string | null | undefined, env: Record<string, string | undefined>): PlanSlug | null {
+/**
+ * The AdminOS env vars holding each plan's live Paystack code (same values as the hub).
+ * Yearly plans (pay 10 months, get 12) are separate Paystack plans: <PLAN>_ANNUAL.
+ */
+export const planCodeEnv = (p: PlanSlug, interval: PlanInterval = 'monthly') =>
+  `PAYSTACK_PLAN_ADMINOS_${p.toUpperCase()}${interval === 'annual' ? '_ANNUAL' : ''}`
+
+/** Which plan and billing interval a Paystack plan code is, from an env-like record. */
+export function planCodeInfo(code: string | null | undefined, env: Record<string, string | undefined>): { plan: PlanSlug; interval: PlanInterval } | null {
   if (!code) return null
-  for (const p of PLANS) if (env[planCodeEnv(p)]?.trim() === code) return p
+  for (const p of PLANS) for (const i of INTERVALS) if (env[planCodeEnv(p, i)]?.trim() === code) return { plan: p, interval: i }
   return null
+}
+
+/** Map a Paystack plan code (monthly or yearly) back to our plan slug. */
+export function planFromCode(code: string | null | undefined, env: Record<string, string | undefined>): PlanSlug | null {
+  return planCodeInfo(code, env)?.plan ?? null
+}
+
+/** End of a paid plan period that starts at `from`. */
+export function planPeriodEnd(from: Date, interval: PlanInterval): Date {
+  const d = new Date(from.getTime())
+  d.setUTCMonth(d.getUTCMonth() + (interval === 'annual' ? 12 : 1))
+  return d
+}
+
+// ─── Extra staff ───────────────────────────────────────────────────────────
+
+/** Staff added by one pack. Each pack is its own Paystack subscription to this plan code. */
+export const STAFF_PACK_SIZE = 5
+export const STAFF_PACK_ENV = 'PAYSTACK_PLAN_ADMINOS_STAFF_PACK'
+
+/** Staff a business may have: the plan cap plus its packs. null = no cap. */
+export function staffLimit(maxStaff: number | null | undefined, packs: number | null | undefined): number | null {
+  if (maxStaff === null || maxStaff === undefined) return null
+  const n = Number.isFinite(packs) && (packs as number) > 0 ? Math.floor(packs as number) : 0
+  return maxStaff + n * STAFF_PACK_SIZE
 }
 
 /**
@@ -153,14 +185,27 @@ export function planFromCode(code: string | null | undefined, env: Record<string
  * subscription; it never replaces the old one). Returns the codes to cancel and the
  * plans whose code is not configured (so the caller can raise it instead of guessing).
  */
-export function supersededPlanCodes(newPlan: PlanSlug, env: Record<string, string | undefined>): { codes: string[]; missing: PlanSlug[] } {
+export function supersededPlanCodes(
+  newPlan: PlanSlug,
+  env: Record<string, string | undefined>,
+  keepCode?: string | null,
+): { codes: string[]; missing: PlanSlug[] } {
   const codes: string[] = []
   const missing: PlanSlug[] = []
+  const keep = keepCode?.trim() || null
+  // Known code just paid for: cancel every other plan code, including the same plan on
+  // the other interval (monthly → yearly). Unknown: keep both intervals of newPlan.
+  const keepKnown = keep !== null && planCodeInfo(keep, env) !== null
   for (const p of PLANS) {
-    if (p === newPlan) continue
-    const code = env[planCodeEnv(p)]?.trim()
-    if (code) codes.push(code)
-    else missing.push(p)
+    for (const i of INTERVALS) {
+      const code = env[planCodeEnv(p, i)]?.trim()
+      if (!code) {
+        if (i === 'monthly' && p !== newPlan) missing.push(p)
+        continue
+      }
+      if (keepKnown ? code === keep : p === newPlan) continue
+      codes.push(code)
+    }
   }
   return { codes, missing }
 }
@@ -171,7 +216,15 @@ export function supersededPlanCodes(newPlan: PlanSlug, env: Record<string, strin
  * plan we cancelled after an upgrade or downgrade, and must NOT end their access.
  * Unknown code (env not configured) keeps the old behaviour: treat as a cancel.
  */
-export function disableEndsPlan(disabledPlan: PlanSlug | null, currentPlan: unknown): boolean {
+export function disableEndsPlan(
+  disabledPlan: PlanSlug | null,
+  currentPlan: unknown,
+  disabledCode?: string | null,
+  currentCode?: string | null,
+): boolean {
+  // Both codes known: only the subscription they are on now ends access. This is what
+  // tells apart the old monthly plan we cancelled after a switch to yearly (same plan).
+  if (disabledCode && currentCode) return disabledCode === currentCode
   if (disabledPlan === null) return true
   return disabledPlan === currentPlan
 }

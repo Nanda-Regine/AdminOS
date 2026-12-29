@@ -4,8 +4,9 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { checkPermission } from '@/lib/auth/permissions'
 import { writeAuditLog, getClientIp } from '@/lib/security/audit'
 import { z } from 'zod'
+import { emitEvents } from '@/lib/events/emit'
 
-const bodySchema = z.object({ slug: z.enum(['ring', 'reach', 'languages', 'client_portal']) })
+const bodySchema = z.object({ slug: z.enum(['ring', 'reach', 'languages', 'client_portal', 'staff_pack']) })
 
 // ⚠️ PAYMENTS — cancel a single AdminOS ADD-ON (Paystack). DO NOT REMOVE ⚠️
 //
@@ -18,6 +19,8 @@ const bodySchema = z.object({ slug: z.enum(['ring', 'reach', 'languages', 'clien
 const ADDON_PLAN_ENV: Record<string, string> = {
   ring: 'PAYSTACK_PLAN_ADMINOS_RING', reach: 'PAYSTACK_PLAN_ADMINOS_REACH',
   languages: 'PAYSTACK_PLAN_ADMINOS_LANGUAGES', client_portal: 'PAYSTACK_PLAN_ADMINOS_CLIENT_PORTAL',
+  // Cancels EVERY extra-staff pack (the hub disables all live subscriptions on the code).
+  staff_pack: 'PAYSTACK_PLAN_ADMINOS_STAFF_PACK',
 }
 const HUB_URL = (process.env.PAYSTACK_HUB_URL || 'https://jarvis.mirembemuse.co.za').replace(/\/$/, '')
 
@@ -58,11 +61,17 @@ export async function POST(request: Request) {
         : (j.error || 'Could not cancel right now. Please try again or contact support.')
       return NextResponse.json({ error: msg }, { status: r.status === 404 ? 404 : 502 })
     }
-    // Flip the boolean the billing page reads. The subscription.disable webhook reconciles.
-    await supabaseAdmin
-      .from('subscriptions')
-      .update({ [`addon_${slug}`]: false, updated_at: new Date().toISOString() })
-      .eq('tenant_id', tenantId)
+    if (slug === 'staff_pack') {
+      // Packs are counted from Paystack, never set by hand: recount (with retries).
+      await emitEvents([{ name: 'adminos/billing.seats_changed', data: { tenant_id: tenantId, email },
+        dedupeKey: `seats-cancel:${tenantId}:${Date.now()}` }]).catch((e: Error) => console.error('[addons/cancel] recount queue', e.message))
+    } else {
+      // Flip the boolean the billing page reads. The subscription.disable webhook reconciles.
+      await supabaseAdmin
+        .from('subscriptions')
+        .update({ [`addon_${slug}`]: false, updated_at: new Date().toISOString() })
+        .eq('tenant_id', tenantId)
+    }
     console.log('[addons/cancel] cancelled', slug, 'for tenant', tenantId)
     await writeAuditLog({ tenantId, actor: user.id, action: 'billing.addon_cancelled', resourceType: 'subscription', ipAddress: getClientIp(request), metadata: { addon: slug } })
     return NextResponse.json({ success: true })

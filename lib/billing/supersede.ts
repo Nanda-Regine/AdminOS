@@ -18,13 +18,13 @@ import { isPlanSlug, supersededPlanCodes } from '@/lib/billing/accessLogic'
 
 const HUB_URL = (process.env.PAYSTACK_HUB_URL || 'https://jarvis.mirembemuse.co.za').replace(/\/$/, '')
 
-export async function cancelSupersededPlans(input: { tenantId: string; plan: string; email: string }): Promise<{ cancelled: number; none: number; missing: string[] }> {
-  const { tenantId, plan, email } = input
+export async function cancelSupersededPlans(input: { tenantId: string; plan: string; email: string; planCode?: string | null }): Promise<{ cancelled: number; none: number; missing: string[] }> {
+  const { tenantId, plan, email, planCode: keepCode } = input
   if (!isPlanSlug(plan) || !email) return { cancelled: 0, none: 0, missing: [] }
   const secret = process.env.HUB_INTERNAL_SECRET
   if (!secret) throw new Error('HUB_INTERNAL_SECRET is not set')
 
-  const { codes, missing } = supersededPlanCodes(plan, process.env)
+  const { codes, missing } = supersededPlanCodes(plan, process.env, keepCode)
   if (missing.length) {
     await captureError(new Error(`Paystack plan codes not set in AdminOS for: ${missing.join(', ')}. Old plan subscriptions for these plans cannot be cancelled automatically.`), {
       source: 'job', route: 'billing/supersede', tenantId,

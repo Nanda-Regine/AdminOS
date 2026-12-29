@@ -5,7 +5,7 @@
  */
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { RouteError } from '@/lib/api/handler'
-import {
+import { staffLimit, STAFF_PACK_SIZE,
   resolveAccess, effectivePlan, planAllows, featureBlockedMessage, isLapsed, seatAvailable,
   type AccessState, type PlanFeature, type PlanSlug, type SubRow,
 } from '@/lib/billing/accessLogic'
@@ -60,15 +60,18 @@ export async function planFeatureDenied(tenantId: string, feature: PlanFeature):
  */
 export async function requireStaffSeat(tenantId: string): Promise<void> {
   const access = await getTenantAccess(tenantId)
-  const [pc, staff] = await Promise.all([
+  const [pc, staff, packs] = await Promise.all([
     supabaseAdmin.from('plan_catalogue').select('max_staff, display_name').eq('slug', access.plan).maybeSingle(),
     supabaseAdmin.from('staff').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).is('deleted_at', null),
+    // Read on its own: before the 2027 migration the column does not exist (→ 0 packs).
+    supabaseAdmin.from('subscriptions').select('extra_staff_packs').eq('tenant_id', tenantId).maybeSingle(),
   ])
   if (pc.error || staff.error) return
-  const max = (pc.data?.max_staff as number | null | undefined) ?? null
+  const extra = access.state === 'lapsed' ? 0 : Number((packs.data as { extra_staff_packs?: number } | null)?.extra_staff_packs ?? 0)
+  const max = staffLimit((pc.data?.max_staff as number | null | undefined) ?? null, extra)
   if (!seatAvailable(max, staff.count ?? 0)) {
     throw new RouteError(402,
-      `Your ${pc.data?.display_name ?? 'current'} plan includes ${max} staff ${max === 1 ? 'member' : 'members'}. Upgrade in Settings, Billing to add more.`,
+      `Your ${pc.data?.display_name ?? 'current'} plan covers ${max} staff. Add ${STAFF_PACK_SIZE} more for R179 a month, or upgrade, in Settings, Billing.`,
       'seat_limit')
   }
 }

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { safeEqual } from '@/lib/security/safeEqual'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { emitEvents } from '@/lib/events/emit'
-import { addonPeriodEnd, disableEndsPlan, planFromCode } from '@/lib/billing/accessLogic'
+import { STAFF_PACK_ENV, addonPeriodEnd, disableEndsPlan, planCodeInfo, planFromCode, planPeriodEnd, type PlanInterval } from '@/lib/billing/accessLogic'
 
 export const runtime = 'nodejs'
 
@@ -29,7 +29,9 @@ export const runtime = 'nodejs'
 // metadata.tier (the hub's checkout plan key) → our internal plan / add-on slug.
 const TIER_PLAN: Record<string, string> = {
   adminos_solo: 'solo', adminos_grow: 'grow', adminos_operate: 'operate', adminos_scale: 'scale', adminos_partner: 'partner',
+  adminos_solo_annual: 'solo', adminos_grow_annual: 'grow', adminos_operate_annual: 'operate', adminos_scale_annual: 'scale',
 }
+const STAFF_PACK_TIER = 'adminos_staff_pack'
 const TIER_ADDON: Record<string, string> = {
   adminos_ring: 'ring', adminos_reach: 'reach',
   adminos_languages: 'languages', adminos_client_portal: 'client_portal',
@@ -72,9 +74,24 @@ export async function POST(request: Request) {
     const now = new Date()
 
     const plan  = (tier ? TIER_PLAN[tier] : undefined) ?? planFromCode(planCode, process.env) ?? undefined
+    const interval: PlanInterval = planCodeInfo(planCode, process.env)?.interval
+      ?? (tier?.endsWith('_annual') ? 'annual' : 'monthly')
     const addon = (tier && TIER_ADDON[tier]) || addonByPlanCode(planCode)
+    const packCode = process.env[STAFF_PACK_ENV]?.trim()
+    const isStaffPack = tier === STAFF_PACK_TIER || (!!packCode && planCode === packCode)
 
-    if (evt.event === 'charge.success' && tenantId && addon) {
+    if (isStaffPack) {
+      // Never add or subtract here (renewals may lack metadata; events arrive once):
+      // recount the live pack subscriptions from Paystack, with retries.
+      if (tenantId && email && (evt.event === 'charge.success' || evt.event === 'subscription.disable' || evt.event === 'subscription.not_renew')) {
+        try {
+          await emitEvents([{ name: 'adminos/billing.seats_changed', data: { tenant_id: tenantId, email },
+            dedupeKey: `seats:${tenantId}:${String(data.reference || data.subscription_code || evt.event)}:${evt.event}` }])
+        } catch (e) {
+          throw new WriteError(`queue seats_changed: ${(e as Error).message}`)
+        }
+      }
+    } else if (evt.event === 'charge.success' && tenantId && addon) {
       // Add-on purchase or renewal → switch the add-on on for one month (+ grace).
       check(await supabaseAdmin.from('subscriptions').upsert({
         tenant_id: tenantId,
@@ -84,13 +101,14 @@ export async function POST(request: Request) {
       }, { onConflict: 'tenant_id' }), 'add-on upsert')
       console.log('[paystack] activated add-on', tenantId, addon)
     } else if (evt.event === 'charge.success' && tenantId && plan) {
-      // Plan purchase or renewal → activate the tenant's plan for one month.
-      const periodEnd = new Date(now.getTime())
-      periodEnd.setUTCMonth(periodEnd.getUTCMonth() + 1)
+      // Plan purchase or renewal → activate the tenant's plan for the period paid
+      // (one month, or twelve on a yearly plan).
+      const periodEnd = planPeriodEnd(now, interval)
       const [t, s] = await Promise.all([
         supabaseAdmin.from('tenants').update({ plan, active: true }).eq('id', tenantId),
         supabaseAdmin.from('subscriptions').upsert({
-          tenant_id: tenantId, plan, status: 'active',
+          tenant_id: tenantId, plan, status: 'active', billing_interval: interval,
+          ...(planCode ? { paystack_plan_code: planCode } : {}),
           amount: Number(data.amount || 0) / 100,
           current_period_end: periodEnd.toISOString(), updated_at: now.toISOString(),
         }, { onConflict: 'tenant_id' }),
@@ -103,7 +121,7 @@ export async function POST(request: Request) {
         try {
           await emitEvents([{
             name: 'adminos/billing.plan_activated',
-            data: { tenant_id: tenantId, plan, email },
+            data: { tenant_id: tenantId, plan, email, plan_code: planCode },
             dedupeKey: String(data.reference || `${tenantId}:${plan}:${now.toISOString().slice(0, 10)}`),
           }])
         } catch (e) {
@@ -119,9 +137,12 @@ export async function POST(request: Request) {
           .eq('tenant_id', tenantId), 'add-on cancel')
         console.log('[paystack] cancelled add-on', tenantId, addon)
       } else {
-        const { data: tenant } = await supabaseAdmin.from('tenants').select('plan').eq('id', tenantId).maybeSingle()
+        const [{ data: tenant }, { data: current }] = await Promise.all([
+          supabaseAdmin.from('tenants').select('plan').eq('id', tenantId).maybeSingle(),
+          supabaseAdmin.from('subscriptions').select('paystack_plan_code').eq('tenant_id', tenantId).maybeSingle(),
+        ])
         const disabledPlan = planFromCode(planCode, process.env)
-        if (disableEndsPlan(disabledPlan, tenant?.plan)) {
+        if (disableEndsPlan(disabledPlan, tenant?.plan, planCode, (current as { paystack_plan_code?: string | null } | null)?.paystack_plan_code)) {
           // Their current plan won't renew: access runs to the end of what they paid for
           // (accessLogic 'ending'). Paystack's next_payment_date is that date when it is
           // sent; our stored period end can be stale (renewals may lack metadata).
