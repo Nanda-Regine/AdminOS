@@ -1,4 +1,5 @@
 import { inngest } from '@/inngest/client'
+import { paymentReportHolds } from '@/lib/invoices/paymentReport'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/send'
 import { businessEmail } from '@/lib/email/templates'
@@ -31,7 +32,7 @@ export const debtRecoveryEngineHandler = async ({ event, step }: any) => {
     const [invoiceRes, tenantRes] = await Promise.all([
       supabaseAdmin
         .from('invoices')
-        .select('contact_name, contact_phone, contact_email, amount, amount_paid, status, recovery_status, due_date, reference, recovery_tier, last_reminder_sent_at')
+        .select('contact_name, contact_phone, contact_email, amount, amount_paid, status, recovery_status, due_date, reference, recovery_tier, last_reminder_sent_at, payment_reported_at')
         .eq('id', invoice_id)
         .eq('tenant_id', tenant_id)
         .is('deleted_at', null)
@@ -64,6 +65,12 @@ export const debtRecoveryEngineHandler = async ({ event, step }: any) => {
   // — misstating a debt in a collections message.
   const owed = outstanding(inv0)
   if (owed <= 0) return { status: 'settled' }
+
+  // The customer said "I've paid" in the portal: wait for the bank statement instead of
+  // chasing (the owner's own Remind button still works).
+  if (!manual && paymentReportHolds((inv0 as { payment_reported_at?: string | null }).payment_reported_at, Date.now())) {
+    return { status: 'customer_reported_payment' }
+  }
 
   // Cadence guard: never chase the same invoice again too soon, whether the
   // sweep or the owner's button triggered it.

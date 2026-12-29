@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { OPEN_INVOICE_STATUSES, outstanding } from '@/lib/invoices/status'
 import { daysOverdue } from '@/lib/debt/overdue'
+import { paymentReportHolds } from '@/lib/invoices/paymentReport'
+import { InvoicePayActions } from '@/components/portal/PayByEft'
 
 interface Props {
   params: Promise<{ token: string }>
@@ -38,7 +40,7 @@ async function getPortalData(token: string) {
   // Fetch open invoices
   const { data: invoices } = await supabaseAdmin
     .from('invoices')
-    .select('id, invoice_number, amount, amount_paid, status, due_date, created_at')
+    .select('id, invoice_number, amount, amount_paid, status, due_date, created_at, payment_reported_at')
     .eq('tenant_id', tenantId)
     .eq('contact_id', contactId)
     .in('status', [...OPEN_INVOICE_STATUSES])
@@ -57,11 +59,19 @@ async function getPortalData(token: string) {
   // Fetch tenant name
   const { data: tenant } = await supabaseAdmin
     .from('tenants')
-    .select('name')
+    .select('name, settings')
     .eq('id', tenantId)
     .single()
 
-  return { contact, invoices: invoices ?? [], conversations: conversations ?? [], tenantName: tenant?.name ?? 'Your Business' }
+  // How to pay: the business's own bank account (Settings → Business profile).
+  const st = ((tenant as { settings?: Record<string, unknown> } | null)?.settings ?? {}) as Record<string, unknown>
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  const bank = {
+    name: str(st.bank_name), holder: str(st.bank_account_holder),
+    number: str(st.bank_account_number), branch: str(st.bank_branch_code),
+  }
+
+  return { contact, invoices: invoices ?? [], conversations: conversations ?? [], tenantName: tenant?.name ?? 'Your Business', bank }
 }
 
 export default async function PortalPage({ params }: Props) {
@@ -70,7 +80,8 @@ export default async function PortalPage({ params }: Props) {
 
   if (!data) notFound()
 
-  const { contact, invoices, conversations, tenantName } = data
+  const { contact, invoices, conversations, tenantName, bank } = data
+  const canPayByEft = Boolean(bank.number)
   // What the customer still owes — amount minus anything already paid.
   const totalOwed = invoices.reduce((sum, inv) => sum + outstanding(inv), 0)
 
@@ -105,10 +116,10 @@ export default async function PortalPage({ params }: Props) {
             </p>
             <div className="space-y-3">
               {invoices.map((inv) => {
-                const invoice = inv as { id: string; invoice_number?: string; amount: number; amount_paid: number; status: string; due_date?: string }
+                const invoice = inv as { id: string; invoice_number?: string; amount: number; amount_paid: number; status: string; due_date?: string; payment_reported_at?: string | null }
                 const late = daysOverdue(invoice.due_date) > 0
                 return (
-                  <div key={invoice.id} className="flex items-center justify-between py-3 border-t border-white/10">
+                  <div key={invoice.id} className="flex flex-wrap items-center justify-between py-3 border-t border-white/10">
                     <div>
                       <p className="text-sm font-medium">{invoice.invoice_number ?? invoice.id.slice(0, 8)}</p>
                       {invoice.due_date && (
@@ -125,10 +136,33 @@ export default async function PortalPage({ params }: Props) {
                         {late ? 'overdue' : invoice.status === 'partial' ? 'part paid' : 'due'}
                       </span>
                     </div>
+                    {canPayByEft && invoice.invoice_number && (
+                      <div className="basis-full">
+                        <InvoicePayActions token={token} invoiceId={invoice.id} reference={invoice.invoice_number}
+                          reported={paymentReportHolds(invoice.payment_reported_at, Date.now())} />
+                      </div>
+                    )}
                   </div>
                 )
               })}
             </div>
+          </section>
+        )}
+
+        {/* How to pay */}
+        {invoices.length > 0 && canPayByEft && (
+          <section className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur p-6" aria-labelledby="how-to-pay">
+            <h3 id="how-to-pay" className="text-sm font-medium text-white/60 uppercase tracking-wide mb-4">How to pay</h3>
+            <p className="text-sm text-white/70 mb-4">
+              Pay by bank transfer (EFT) to {tenantName}. Use the invoice number as your reference so your payment is matched
+              to the right invoice. Then tap &quot;I&apos;ve paid&quot; above.
+            </p>
+            <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
+              {bank.name && (<><dt className="text-white/40">Bank</dt><dd>{bank.name}</dd></>)}
+              {bank.holder && (<><dt className="text-white/40">Account holder</dt><dd>{bank.holder}</dd></>)}
+              <dt className="text-white/40">Account number</dt><dd className="font-mono">{bank.number}</dd>
+              {bank.branch && (<><dt className="text-white/40">Branch code</dt><dd className="font-mono">{bank.branch}</dd></>)}
+            </dl>
           </section>
         )}
 
