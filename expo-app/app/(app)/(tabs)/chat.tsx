@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native'
+import { useHubLive, useLiveRefresh } from '@/lib/hubLive'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useHubChannels } from '@/hooks/useHubChannels'
@@ -13,7 +14,9 @@ const ICON: Record<ChannelKind, keyof typeof Ionicons.glyphMap> = {
 
 export default function ChatScreen() {
   const active = useScreenActive()
-  const q = useHubChannels(active ? 12_000 : false)
+  const liveUp = useHubLive()
+  const q = useHubChannels(active ? (liveUp ? 60_000 : 12_000) : false)
+  useLiveRefresh(() => { if (active) void q.refetch() })
 
   return (
     <Screen title="Chat" refreshing={q.isRefetching} onRefresh={() => q.refetch()}>

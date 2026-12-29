@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useHubLive, useLiveRefresh } from '@/lib/hubLive'
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,6 +15,8 @@ import { MessageBubble, type BubbleActions } from '@/components/chat/MessageBubb
 import { Composer, type Outgoing } from '@/components/chat/Composer'
 
 const POLL_MS = 4_000
+/** With the live socket up, polling is only a safety net. */
+const LIVE_POLL_MS = 30_000
 
 /** A message still on its way (or stuck): the clientId makes retrying safe. */
 interface Pending extends Outgoing { clientId: string; failed: string | null }
@@ -80,17 +83,19 @@ function Thread({ id, focusId }: { id: string; focusId: string | null }) {
     }
   }, [base, absorb])
 
+  const liveUp = useHubLive()
+  useLiveRefresh(() => { if (active) { void sync(); void qc.invalidateQueries({ queryKey: ['hub'] }) } }, id)
   useEffect(() => {
     if (!active) return
     let stopped = false
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       await sync()
-      if (!stopped) timer = setTimeout(tick, POLL_MS)
+      if (!stopped) timer = setTimeout(tick, liveUp ? LIVE_POLL_MS : POLL_MS)
     }
     void tick()
     return () => { stopped = true; clearTimeout(timer) }
-  }, [active, sync])
+  }, [active, sync, liveUp])
 
   useEffect(() => {
     if (!active || !messages || !unseen.current) return
