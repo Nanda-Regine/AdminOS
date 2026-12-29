@@ -21,10 +21,10 @@ import {
 export const WEBSITE_CHANNEL = 'website'
 const identifierFor = (sessionId: string) => `web:${sessionId}`
 
-function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): T {
+function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): NonNullable<T> {
   if (res.error) throw new Error(`${what}: ${res.error.message}`)
-  if (res.data === null) throw new Error(`${what}: no row`)
-  return res.data
+  if (res.data === null || res.data === undefined) throw new Error(`${what}: no row`)
+  return res.data as NonNullable<T>
 }
 
 /** Store a visitor message in the Inbox and queue the follow-up (notify + AI reply). */

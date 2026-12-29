@@ -55,11 +55,13 @@ export async function reconcileBilling(): Promise<{ checked: number; healed: num
     .select(`tenant_id, status, plan, current_period_end, extra_staff_packs, ${ADDON_COLS.join(', ')}`)
   if (error) throw new Error(`subscriptions read failed: ${error.message}`)
 
-  const targets = (subs ?? []).filter((s: Record<string, unknown>) =>
+  // The select list is built at run time, so the client cannot type the rows.
+  const rows = (subs ?? []) as unknown as Record<string, unknown>[]
+  const targets = rows.filter((s) =>
     s.status === 'active' || s.status === 'cancelled' || Number(s.extra_staff_packs) > 0 || ADDON_COLS.some((c) => s[c] === true))
 
   const out = { checked: 0, healed: 0, doubleBilled: 0, errors: 0 }
-  for (const s of targets as Record<string, unknown>[]) {
+  for (const s of targets) {
     const tenantId = String(s.tenant_id)
     try {
       const emails = await billingEmails(tenantId)
