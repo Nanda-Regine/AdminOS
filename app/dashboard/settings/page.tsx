@@ -13,20 +13,12 @@ import { BusinessDocumentsForm } from './BusinessDocumentsForm'
 import { BusinessDetailsForm } from './BusinessDetailsForm'
 import { checkPermission } from '@/lib/auth/permissions'
 
-const integrations = [
-  { id: 'gmail', label: 'Gmail', icon: '✉️', description: 'Sync inbound emails' },
-  { id: 'google_calendar', label: 'Google Calendar', icon: '📅', description: 'Leave and appointment sync' },
-  { id: 'google_drive', label: 'Google Drive', icon: '📁', description: 'Document storage' },
-  { id: 'xero', label: 'Xero', icon: '📊', description: 'Invoice sync' },
-  { id: 'payfast', label: 'PayFast', icon: '💳', description: 'SA payment processing' },
-]
-
 export default async function SettingsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // Business profile, integrations and bot training — tenant configuration.
+  // Business profile and bot training — tenant configuration.
   if (!(await checkPermission('manage_settings'))) notFound()
 
   const tenantId = user.app_metadata?.tenant_id as string
@@ -39,7 +31,6 @@ export default async function SettingsPage() {
 
   if (!tenant) redirect('/login')
 
-  const activeIntegrations = tenant.settings?.integrations || []
   const s = (tenant.settings ?? {}) as Record<string, unknown>
   const str = (x: unknown) => (typeof x === 'string' ? x : '')
 
@@ -132,39 +123,6 @@ export default async function SettingsPage() {
             faqs: tenant.settings?.faqs || '',
             tone: tenant.settings?.tone || 'warm',
           }} />
-        </Card>
-
-        {/* Integrations */}
-        <Card>
-          <h3 className="font-semibold text-[var(--text-primary)] mb-4">Integrations</h3>
-          <div className="space-y-3">
-            {integrations.map((integration) => {
-              const isConnected = activeIntegrations.includes(integration.id)
-              return (
-                <div key={integration.id} className="flex items-center justify-between p-3 border border-[var(--border)] rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xl">{integration.icon}</span>
-                    <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">{integration.label}</p>
-                      <p className="text-xs text-[var(--text-dim)]">{integration.description}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {isConnected ? (
-                      <Badge variant="green">Connected</Badge>
-                    ) : (
-                      <span
-                        title="This integration is on our roadmap and not yet available to connect."
-                        className="text-sm text-[var(--text-dim)] border border-[var(--border)] px-3 py-1 rounded-lg cursor-default"
-                      >
-                        Coming soon
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
         </Card>
 
         {/* Account links */}

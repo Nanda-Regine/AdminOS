@@ -86,7 +86,7 @@ const faqs = [
   { q: "We already run our business on chat apps and spreadsheets. Why AdminOS?", a: "AdminOS keeps invoices, staff, payroll, compliance and staff chat in one place, with AI that drafts reminders and briefs you each morning." },
   { q: "We're not a tech company. Is this hard to set up?", a: "Our 15-minute onboarding wizard walks you through everything. No coding. No IT support needed. Most businesses are live within the same day." },
   { q: "What happens to our data?", a: "Your data stays yours. We comply with POPIA. You can export everything at any time. We use bank-grade encryption and row-level security on all business communications." },
-  { q: "Does it integrate with our existing accounting software?", a: "AdminOS includes a built-in payroll engine (PAYE/UIF/SDL) and cash flow forecasting. Xero sync is on the integrations roadmap. You can also export payroll runs and financial summaries in standard formats." },
+  { q: "Does it integrate with our existing accounting software?", a: "AdminOS includes a built-in payroll engine (PAYE/UIF/SDL) and cash flow forecasting. Each month it builds one ZIP for your accountant (VAT201 working paper, a journal that imports into Sage or Xero, income statement, debtors and bank lines), and at year end the EMP501 reconciliation and IRP5 data. Your accountant can also log in with their own Accountant access." },
   { q: "Is there a lock-in contract?", a: "No lock-in contracts. Pay monthly and cancel anytime, or pay yearly and get 2 months free." },
   { q: "How does load-shedding affect AdminOS?", a: "AdminOS is a PWA with offline capability. Queued actions retry automatically when connectivity returns. The staff app saves clock-ins offline and sends them with the correct time." },
 ]

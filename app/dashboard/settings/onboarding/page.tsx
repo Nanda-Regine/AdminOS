@@ -8,7 +8,7 @@ const STEPS = [
   { id: 2, label: 'Team' },
   { id: 3, label: 'Knowledge Base' },
   { id: 4, label: 'Strategy Doc' },
-  { id: 5, label: 'Integrations' },
+  { id: 5, label: 'Accountant' },
   { id: 6, label: 'Go Live' },
 ]
 
@@ -364,30 +364,22 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* Step 5: Integrations */}
+          {/* Step 5: Your accountant (was a list of integrations that do not exist) */}
           {step === 5 && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-xl font-bold text-[var(--text-primary)]">Connect Integrations</h2>
-                <p className="text-sm text-[var(--text-dim)] mt-1">Connect the tools your business already uses. You can skip and connect later.</p>
+                <h2 className="text-xl font-bold text-[var(--text-primary)]">Work with your accountant</h2>
+                <p className="text-sm text-[var(--text-dim)] mt-1">Everything your accountant needs is already in AdminOS. Nothing to connect.</p>
               </div>
               <div className="space-y-2">
                 {[
-                  { label: 'Gmail', icon: '✉️', desc: 'Sync and route inbound emails', status: 'coming_soon' },
-                  { label: 'Google Calendar', icon: '📅', desc: 'Leave & appointment management', status: 'coming_soon' },
-                  { label: 'PayFast', icon: '💳', desc: 'SA payment processing', status: 'coming_soon' },
-                  { label: 'Xero', icon: '📊', desc: 'Invoice & accounting sync', status: 'coming_soon' },
-                  { label: 'Google Drive', icon: '📁', desc: 'Auto-sync uploaded documents', status: 'coming_soon' },
+                  { label: 'Monthly accountant pack', desc: 'One ZIP: VAT201 working paper, journal for Sage or Xero, income statement, debtors and bank lines. Money, Reports.' },
+                  { label: 'Payroll year end', desc: 'EMP501 reconciliation and IRP5 data in one ZIP. Payroll.' },
+                  { label: 'Give them access', desc: 'Add your accountant on the Staff page with Accountant access: money, payroll and reports, and no staff seat used.' },
                 ].map((item) => (
-                  <div key={item.label} className="flex items-center justify-between p-3 border border-[var(--border)] rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl">{item.icon}</span>
-                      <div>
-                        <p className="text-sm font-medium text-[var(--text-primary)]">{item.label}</p>
-                        <p className="text-xs text-[var(--text-dim)]">{item.desc}</p>
-                      </div>
-                    </div>
-                    <span className="text-xs text-[var(--text-dim)] bg-[var(--surface-2)] px-2 py-1 rounded-full">Coming soon</span>
+                  <div key={item.label} className="p-3 border border-[var(--border)] rounded-lg">
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{item.label}</p>
+                    <p className="text-xs text-[var(--text-dim)] mt-0.5">{item.desc}</p>
                   </div>
                 ))}
               </div>

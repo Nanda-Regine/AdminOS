@@ -1,5 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
-import { STAFF_PACK_SIZE, staffLimit } from '@/lib/billing/accessLogic'
+import { STAFF_PACK_SIZE, STAFF_PACK_ENV, staffLimit, planCodeEnv, type PlanSlug } from '@/lib/billing/accessLogic'
+
+// A yearly or staff-pack button shows only once its Paystack plan exists (env code
+// set); before that the hub would refuse the checkout with a bare error.
+const hasCode = (name: string) => Boolean(process.env[name]?.trim())
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { TopBar } from '@/components/dashboard/TopBar'
 import { PlanBadge } from '@/components/ui/PlanBadge'
@@ -225,7 +229,7 @@ export default async function BillingPage({
                       {isOnTrial || trialExpired ? 'Start plan' : 'Switch plan'}
                     </a>
                   )}
-                  {plan.price_annual && plan.slug !== 'partner' && !(isCurrent && billedYearly) && (
+                  {plan.price_annual && plan.slug !== 'partner' && !(isCurrent && billedYearly) && hasCode(planCodeEnv(plan.slug as PlanSlug, 'annual')) && (
                     <a href={`/api/billing/checkout?plan=${plan.slug}&interval=annual`}
                       className="mt-2 min-h-[44px] flex items-center justify-center text-xs font-medium rounded-xl"
                       style={{ color: 'var(--indigo-light)', border: '1px dashed var(--border)' }}>
@@ -322,11 +326,19 @@ export default async function BillingPage({
                 </p>
               </div>
               <div className="flex flex-col gap-2 md:w-56">
-                <a href="/api/billing/checkout?addon=staff_pack"
-                  className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl text-sm font-semibold"
-                  style={{ background: 'var(--indigo)', color: '#fff' }}>
-                  <Zap className="w-3.5 h-3.5" />Add {STAFF_PACK_SIZE} staff · R179/mo
-                </a>
+                {hasCode(STAFF_PACK_ENV) ? (
+                  <a href="/api/billing/checkout?addon=staff_pack"
+                    className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl text-sm font-semibold"
+                    style={{ background: 'var(--indigo)', color: '#fff' }}>
+                    <Zap className="w-3.5 h-3.5" />Add {STAFF_PACK_SIZE} staff · R179/mo
+                  </a>
+                ) : (
+                  <a href="mailto:hello@mirembemuse.co.za?subject=Extra%20staff%20for%20AdminOS"
+                    className="min-h-[44px] flex items-center justify-center rounded-xl text-sm font-semibold"
+                    style={{ border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+                    Ask us for more staff
+                  </a>
+                )}
                 {staffPacks > 0 && <CancelAddonButton slug="staff_pack" label="Remove all extra staff packs" />}
               </div>
             </div>
