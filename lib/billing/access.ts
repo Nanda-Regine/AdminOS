@@ -62,7 +62,8 @@ export async function requireStaffSeat(tenantId: string): Promise<void> {
   const access = await getTenantAccess(tenantId)
   const [pc, staff, packs] = await Promise.all([
     supabaseAdmin.from('plan_catalogue').select('max_staff, display_name').eq('slug', access.plan).maybeSingle(),
-    supabaseAdmin.from('staff').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).is('deleted_at', null),
+    // Outside accountants do not take a seat.
+    supabaseAdmin.from('staff').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).is('deleted_at', null).or('role.is.null,role.neq.accountant'),
     // Read on its own: before the 2027 migration the column does not exist (→ 0 packs).
     supabaseAdmin.from('subscriptions').select('extra_staff_packs').eq('tenant_id', tenantId).maybeSingle(),
   ])

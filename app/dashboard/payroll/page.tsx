@@ -86,6 +86,27 @@ export default async function PayrollPage() {
       <div className="p-4 md:p-6 space-y-6">
         {locked && <PlanLockedNotice feature="payroll" state={access.state} />}
 
+        {!locked && (() => {
+          // Tax year ends in February; from March the year just closed is the one to file.
+          const ye = now.getMonth() >= 2 ? now.getFullYear() + 1 : now.getFullYear()
+          const closing = now.getMonth() <= 4 ? ye - (now.getMonth() >= 2 ? 1 : 0) : ye
+          return (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-[var(--text-primary)]">Payroll year end (EMP501)</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">Reconciliation and IRP5 / IT3(a) data for 1 March {closing - 1} to end February {closing}. Working papers for you or your accountant to check and file.</p>
+                </div>
+                <a href={`/api/payroll/year-end?year=${closing}`} download
+                  className="min-h-[44px] px-4 rounded-xl text-sm font-semibold flex items-center justify-center"
+                  style={{ background: 'var(--indigo)', color: '#fff' }}>
+                  Download year end (ZIP)
+                </a>
+              </div>
+            </Card>
+          )
+        })()}
+
         {latestRun ? (
           <Card>
             <div className="flex flex-wrap items-start justify-between gap-4">

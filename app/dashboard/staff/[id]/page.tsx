@@ -10,6 +10,7 @@ import {
 import { formatZAR } from '@/lib/format'
 import { StaffDocuments } from './StaffDocuments'
 import { StaffAppInvite } from './StaffAppInvite'
+import { StaffRoleSelect } from './StaffRoleSelect'
 import { ActionButton } from '@/components/ui/ActionButton'
 import { avatarColor } from '@/lib/ui/avatarColor'
 import { checkPermission } from '@/lib/auth/permissions'
@@ -208,6 +209,12 @@ export default async function StaffDetailPage({
               )}
 
               <StaffAppInvite staffId={staff.id} linked={Boolean(staff.user_id)} hasPhone={Boolean(staff.phone)} />
+
+              {staff.role !== 'owner' && (
+                <div className="mt-4 pt-4 border-t border-[var(--border)]">
+                  <StaffRoleSelect staffId={staff.id} role={String(staff.role ?? 'staff')} />
+                </div>
+              )}
 
               <div className="mt-4 pt-4 border-t border-[var(--border)]">
                 <p className="text-xs font-medium mb-2" style={{ color: 'var(--text-muted)' }}>

@@ -85,8 +85,14 @@ test('business settings, bank details and AI autonomy are owner/admin only', () 
 
 test('contracts and the compliance calendar follow finance; licences follow HR', () => {
   assert.deepEqual(defaultRolesFor('contracts.write'), ['owner', 'admin', 'manager'])
-  assert.deepEqual(defaultRolesFor('compliance.read'), ['owner', 'admin', 'manager'])
+  assert.deepEqual(defaultRolesFor('compliance.read'), ['owner', 'admin', 'manager', 'accountant'])
   assert.deepEqual(defaultRolesFor('licences.read'), ['owner', 'admin'])
+})
+
+test('the outside accountant: books, payroll and reports, not the business\'s own decisions', () => {
+  for (const a of ['money.read', 'bank.write', 'payroll.read', 'payroll.run', 'compliance.read'] as const) assert.ok(defaultRolesFor(a).includes('accountant'), a)
+  for (const a of ['payroll.distribute', 'contracts.write', 'expenses.approve', 'settings.write', 'billing.manage', 'staff.write', 'communications.read'] as const) assert.equal(defaultRolesFor(a).includes('accountant'), false, a)
+  assert.equal(seesOnlyOwnData({ permissions: DEFAULT_ROLE_PERMISSIONS.accountant }), false)
 })
 
 test('bookings follow contacts: the receptionist and the driver work them, a client does not', () => {

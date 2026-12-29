@@ -22,7 +22,7 @@
  * `node --experimental-strip-types`, which cannot resolve the `@/` alias.
  */
 
-export const ROLES = ['owner', 'admin', 'manager', 'staff', 'field_agent', 'client'] as const
+export const ROLES = ['owner', 'admin', 'manager', 'staff', 'field_agent', 'client', 'accountant'] as const
 export type RoleName = (typeof ROLES)[number]
 
 export const ALL_PERMISSIONS = [
@@ -40,6 +40,9 @@ export const ALL_PERMISSIONS = [
   'manage_inventory',
   'view_own_data_only',
   'view_communications',
+  // Marker on the outside accountant's role: narrows what the money and payroll
+  // permissions allow (see ACCOUNTANT_DENIED). Grants nothing by itself.
+  'outside_accountant',
 ] as const
 export type Permission = (typeof ALL_PERMISSIONS)[number]
 
@@ -70,7 +73,19 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<RoleName, Permission[]> = {
   client: [
     'view_own_data_only',
   ],
+  // Dec 29 2026: the business's outside accountant or bookkeeper. Money,
+  // payroll and reports; no settings, billing, staff records or customer chats.
+  // Does not use a staff seat.
+  accountant: [
+    'view_financials', 'view_payroll', 'view_analytics', 'outside_accountant',
+  ],
 }
+
+/** Roles an owner or admin can give someone from the Staff page (never owner or client). */
+export const ASSIGNABLE_ROLES = ['staff', 'field_agent', 'manager', 'admin', 'accountant'] as const
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number]
+/** Outside the payroll and the seat count. */
+export const NON_SEAT_ROLES: readonly string[] = ['accountant']
 
 /** Any role in the tenant. Use only for actions on the caller's own data. */
 export const MEMBER = 'member' as const
@@ -200,6 +215,7 @@ export function can(
   action: Action,
 ): boolean {
   if (caller.isSuperAdmin) return true
+  if (caller.permissions.includes('outside_accountant') && ACCOUNTANT_DENIED.has(action)) return false
   const need = ACTIONS[action]
   if (need === MEMBER) return true
   return caller.permissions.includes(need)
@@ -215,6 +231,9 @@ export function seesOnlyOwnData(caller: { permissions: readonly string[]; isSupe
 }
 
 /** Which default roles may perform an action — for docs, tests and UI hints. */
+/** The business's own decisions: an outside accountant prepares, the business decides and sends. */
+const ACCOUNTANT_DENIED: ReadonlySet<string> = new Set(['payroll.distribute', 'contracts.write', 'expenses.approve'])
+
 export function defaultRolesFor(action: Action): RoleName[] {
   return ROLES.filter((role) => can({ permissions: DEFAULT_ROLE_PERMISSIONS[role] }, action))
 }

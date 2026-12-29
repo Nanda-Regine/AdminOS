@@ -20,6 +20,7 @@ export function AddStaffModal() {
     salary: '',
     leaveBalance: '15',
     employmentType: 'full_time' as 'full_time' | 'part_time' | 'contract' | 'casual',
+    role: 'staff' as 'staff' | 'field_agent' | 'manager' | 'admin' | 'accountant',
   })
 
   const set = (field: keyof typeof form) =>
@@ -43,6 +44,7 @@ export function AddStaffModal() {
         fullName: form.fullName,
         jobTitle: form.jobTitle || undefined,
         employmentType: form.employmentType,
+        role: form.role,
       }
       if (form.phone) body.phone = form.phone
       if (form.email) body.email = form.email
@@ -76,6 +78,7 @@ export function AddStaffModal() {
         salary: '',
         leaveBalance: '15',
         employmentType: 'full_time',
+        role: 'staff',
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -189,6 +192,16 @@ export function AddStaffModal() {
                 className={inputCls}
                 style={inputSty}
               />
+            </FormField>
+
+            <FormField label="Access in AdminOS">
+              <select value={form.role} onChange={set('role')} className={inputCls} style={inputSty}>
+                <option value="staff">Staff: their own tasks, leave and payslips</option>
+                <option value="field_agent">Field agent: their own jobs and customers</option>
+                <option value="manager">Manager: approvals, invoices, reports</option>
+                <option value="admin">Admin: everything except billing</option>
+                <option value="accountant">Accountant (outside): money, payroll and reports; no seat</option>
+              </select>
             </FormField>
 
             <FormField label="Employment Type">

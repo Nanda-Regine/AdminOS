@@ -2,7 +2,7 @@ import { requireStaffSeat } from '@/lib/billing/access'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { autoPromoteToTeamMode } from '@/lib/tenant/mode'
-import { withRoute, unwrap } from '@/lib/api/withRoute'
+import { withRoute, unwrap, RouteError } from '@/lib/api/withRoute'
 
 const createSchema = z.object({
   fullName:             z.string().trim().min(1).max(200),
@@ -14,7 +14,7 @@ const createSchema = z.object({
   // Department and Leave Balance fields were silently dropped on submit.
   department:           z.string().max(200).optional(),
   leaveBalance:         z.number().int().nonnegative().max(365).optional(),
-  role:                 z.enum(['admin','manager','staff','field_agent']).default('staff'),
+  role:                 z.enum(['admin','manager','staff','field_agent','accountant']).default('staff'),
   employmentType:       z.enum(['full_time','part_time','contract','casual','intern']).default('full_time'),
   startDate:            z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   salary:               z.number().positive().max(100_000_000).optional(),
@@ -50,7 +50,8 @@ export const POST = withRoute({
   audit: 'staff.created',
   resourceType: 'staff',
 }, async ({ ctx, body }) => {
-  await requireStaffSeat(ctx.tenantId)
+  if (body.role === 'admin' && ctx.role !== 'owner') throw new RouteError(403, 'Only the owner can make someone an admin.', 'forbidden')
+  if (body.role !== 'accountant') await requireStaffSeat(ctx.tenantId)
   const data = unwrap(await supabaseAdmin
     .from('staff')
     .insert({
