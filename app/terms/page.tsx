@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://adminos.co.za/terms' },
 }
 
-const LAST_UPDATED = '21 July 2026'
+const LAST_UPDATED = '29 December 2026'
 const COMPANY = 'Mirembe Muse (Pty) Ltd'
 const EMAIL = 'legal@mirembemuse.co.za'
 
@@ -65,16 +65,16 @@ export default function TermsPage() {
 
             <h3 className="text-lg font-semibold text-white mb-2">3.1 Free Trial</h3>
             <p className="text-sm">
-              New accounts receive a 14-day free trial with full access to selected tier features.
-              No credit card is required to start the trial, so no automatic charge occurs when it
+              New accounts receive a 14-day free trial of the Operate plan (or the plan you chose, if
+              higher). No credit card is required to start the trial, so no automatic charge occurs when it
               ends. After the trial you will be prompted to choose a paid plan to continue; your
               account and data remain accessible in the meantime.
             </p>
 
             <h3 className="text-lg font-semibold text-white mb-2 mt-5">3.2 Subscription Fees</h3>
             <p className="text-sm">
-              Subscriptions are billed monthly in South African Rand (ZAR) via our payment providers,
-              PayFast and Paystack. Prices are as displayed on adminos.co.za at the time of
+              Subscriptions are billed monthly or yearly in South African Rand (ZAR) through our payment
+              provider, Paystack. Prices are as displayed on adminos.co.za at the time of
               subscription. We reserve the right to change pricing with 30 days&apos; written notice.
             </p>
 
@@ -87,9 +87,10 @@ export default function TermsPage() {
 
             <h3 className="text-lg font-semibold text-white mb-2 mt-5">3.4 Failed Payments</h3>
             <p className="text-sm">
-              If payment fails, we will retry over 7 days and notify you by email. Access may be
-              suspended after 7 days of failed payment. Data is retained for 30 days post-suspension
-              before deletion.
+              If payment fails, our payment provider retries and we notify you by email. If the
+              subscription is not paid, your business becomes read-only: you can still sign in, view and
+              export everything, but cannot add or change records, and AI features pause, until you choose
+              a plan. Your data is not deleted because a payment failed.
             </p>
           </section>
 
@@ -145,8 +146,10 @@ export default function TermsPage() {
               Our collection and use of personal information is governed by our{' '}
               <Link href="/privacy" className="text-emerald-400 hover:underline">Privacy Policy</Link>,
               which forms part of these Terms. As a Customer, you are the &quot;responsible party&quot; under POPIA
-              for the personal information of your clients and staff, and we process it for you as your operator.
-              You are responsible for having a lawful basis for processing that personal information.
+              for the personal information of your clients and staff, and we process it for you as your operator
+              under our <Link href="/legal/operator-agreement" className="text-emerald-400 hover:underline">Operator Agreement</Link>,
+              which also forms part of these Terms. You are responsible for having a lawful basis for processing
+              that personal information.
             </p>
           </section>
 
@@ -190,8 +193,9 @@ export default function TermsPage() {
               policy) after providing written notice where practicable.
             </p>
             <p className="text-sm mt-3">
-              Upon termination, you may export your data within 30 days. After 30 days, all data
-              is permanently deleted except where retention is required by law.
+              Upon termination your business stays read-only so you can export your data. We remove it
+              when you ask, or after 12 months without a subscription, except records the law requires us
+              to keep (see the Operator Agreement, section 7).
             </p>
           </section>
 

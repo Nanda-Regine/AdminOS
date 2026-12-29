@@ -77,7 +77,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-1 text-sm">
               <li>Business name, contact name, email address, phone number</li>
               <li>Business registration details (for compliance and billing)</li>
-              <li>Payment information (processed by PayFast and Paystack — we do not store card details)</li>
+              <li>Payment information (processed by Paystack — we do not store card details)</li>
             </ul>
 
             <h3 className="text-lg font-semibold text-white mb-2 mt-5">2.2 Business Operations Data</h3>
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
             <p>We process personal information only for the following purposes:</p>
             <ul className="list-disc pl-5 space-y-2 text-sm mt-3">
               <li><strong className="text-white">Service delivery:</strong> Providing AI agents, staff chat, document processing, and analytics features</li>
-              <li><strong className="text-white">Billing:</strong> Processing subscription payments via PayFast and Paystack</li>
+              <li><strong className="text-white">Billing:</strong> Processing subscription payments via Paystack</li>
               <li><strong className="text-white">Support:</strong> Responding to support requests and onboarding assistance</li>
               <li><strong className="text-white">Security:</strong> Fraud prevention, rate limiting, audit logging</li>
               <li><strong className="text-white">Legal compliance:</strong> Meeting our obligations under POPIA and other applicable South African law</li>

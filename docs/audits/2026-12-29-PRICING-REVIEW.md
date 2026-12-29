@@ -90,3 +90,24 @@ What SMMEs say: recurring subscription fees are the top cost barrier (48% of 1,4
 - [ClockSmart](https://www.clocksmart.co.za/); [HR Hero](https://hrhero.co.za/); [SmartHR SA pricing](https://africa.smarthr.co.ke/pricing/south-africa); [FlexHR pricing](https://flexhr.co.za/Home/Pricing); [EasyEmployHR](https://easyemployhr.co.za/)
 - [Zoho One pricing in SA (Moxie)](https://moxietech.co.za/pricing/zoho-one); [NewLeaf People pricing](https://newleafpeople.com/pricing)
 - [Shoprite State of the SMME 2026](https://www.shopriteholdings.co.za/newsroom/2026/smme-report-2026.html); [Amazon Small Business Digital Adoption Report 2026 (World Wide Worx)](https://www.worldwideworx.com/amazon-digital-adoption-report-2026/); [Visa: gap in digital tools used by SA SMEs](https://www.bizcommunity.com/article/visa-identifies-gap-in-digital-tools-used-by-sa-smes-295847a)
+
+## 7. Staff chat: how it works today and how it scales (Dec 29 2026)
+
+**Who you can chat with.** Only people who have an AdminOS login at the same business: owner, admins and staff (client logins are excluded; client chat is separate). A staff member gets a login when the owner adds them in Staff and taps Invite: AdminOS makes a one-time code (valid 7 days) and a ready-made message the owner sends by SMS or copies into any app. The staff member installs the app, taps "I have an invite code", enters it and sets a password. From then on they show up in Chat → People.
+
+**How a message reaches the other person.**
+1. The message is saved in the AdminOS database (Supabase).
+2. A phone notification goes to the recipients (Expo push to the app, web push to browsers), showing the sender and a preview.
+3. The screen picks up new messages by checking every 3 seconds in an open chat, every 15 seconds on the chat list, and every 30 seconds for chat details.
+
+**What holds at scale and what doesn't.**
+| Part | Today | Limit | Plan (in-house, no new third party) |
+|---|---|---|---|
+| Delivery to an open screen | Polling every 3s | Each open chat costs about 20 requests a minute. 1,000 people with chat open is about 20,000 requests a minute to the Worker and the database, mostly returning nothing. | One Cloudflare Durable Object per business, holding WebSockets: the server pushes each message once to everyone online; polling stays only as the offline fallback (every 30 to 60s). Same Cloudflare account, no new vendor. |
+| Phone notifications | Expo push + web push | Fine to thousands; Expo is the one outside service. | Keep. Huawei phones without Google services get no push: the app then relies on polling (needs a note in the AppGallery listing). |
+| Attachments | Supabase Storage bucket `hub-attachments` | Breaks the house rule (files go to Cloudflare R2, images to Cloudinary) and costs money on the Supabase free tier. | Move to R2 with signed URLs. |
+| Team size | 100 people per team chat | Matches Scale (100 staff). | Fine; announcements reach the whole business. |
+| Search | Database search | Fine at SME size. | Add an index on message text when a business passes about 100k messages. |
+| Inviting staff | Code by SMS or copy-paste | Owner has to send each code. | Add email invites (sent by AdminOS) and a printable QR sheet for staff without email. |
+
+**Recommendation:** WebSocket delivery on Durable Objects and attachments on R2 are the two to build before AdminOS sells to businesses with 50 or more staff; the rest can wait.

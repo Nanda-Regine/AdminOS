@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   '/signup',
   '/privacy',
   '/terms',
+  '/legal/operator-agreement',  // POPIA s.21 operator contract, linked from the terms
   '/contact',
   '/demo',
   '/robots.txt',
