@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { detectLanguage } from '@/lib/ai/language'
 import { callClaudeWithCache, classifyIntent, classifySentiment } from '@/lib/ai/callClaude'
 import { checkFAQCache, setFAQCache, incrementTenantCounter } from '@/lib/cache/faqCache'
 import { sendAsTenant } from '@/lib/whatsapp/tenantSender'
@@ -50,18 +51,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number, stepName: string): Prom
   ])
 }
 
-// Detect message language from common South African language markers
-function detectLanguage(text: string): string {
-  const lower = text.toLowerCase()
-  const zuluMarkers    = ['sawubona', 'ngiyabonga', 'yebo', 'siyabonga', 'ngicela', 'ngiyaxolisa', 'hamba kahle', 'unjani']
-  const xhosaMarkers   = ['molo', 'enkosi', 'ndiyavuya', 'uxolo', 'ndiyaxolisa', 'ewe hayi']
-  const afrikaansWords = ['dankie', 'asseblief', 'totsiens', 'baie dankie', 'goeiedag', 'hoe gaan', 'goeiemôre', 'jammer', 'môre']
-
-  if (zuluMarkers.some((w)    => lower.includes(w))) return 'Zulu'
-  if (xhosaMarkers.some((w)   => lower.includes(w))) return 'Xhosa'
-  if (afrikaansWords.some((w) => lower.includes(w))) return 'Afrikaans'
-  return 'English'
-}
 
 // Extract a wellness score (1-5) from a WhatsApp reply
 function extractWellnessScore(text: string): number | null {

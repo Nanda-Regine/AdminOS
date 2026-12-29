@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { WebsiteChatCard } from './WebsiteChatCard'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { TopBar } from '@/components/dashboard/TopBar'
 import { Card } from '@/components/ui/card'
@@ -80,6 +81,15 @@ export default async function SettingsPage() {
           <p className="text-xs text-[var(--text-dim)] mt-4">
             WhatsApp contact: {tenant.whatsapp_number || 'not set'} · Country: {tenant.country} · Time zone: {tenant.timezone}
           </p>
+        </Card>
+
+        {/* Website chat */}
+        <Card>
+          <h3 className="font-semibold text-[var(--text-primary)] mb-1">Website Chat</h3>
+          <p className="text-xs text-[var(--text-muted)] mb-4">A chat button on your website. Visitors write, you answer from Inbox.</p>
+          <WebsiteChatCard
+            snippet={`<script src="${(process.env.NEXT_PUBLIC_APP_URL || 'https://adminos.co.za').replace(/\/$/, '')}/api/widget/${tenant.id}/script" async></script>`}
+            aiReply={s.widget_ai_reply !== false} />
         </Card>
 
         {/* Business logo */}

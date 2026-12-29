@@ -63,6 +63,16 @@ export default function InboxPage() {
     })
   }, [supabase, loadConversations])
 
+  // Deep link from a notification: /dashboard/inbox?c=<conversation id>
+  const deepLinked = useRef(false)
+  useEffect(() => {
+    if (deepLinked.current || conversations.length === 0) return
+    const want = new URLSearchParams(window.location.search).get('c')
+    if (!want) { deepLinked.current = true; return }
+    const hit = conversations.find((c) => c.id === want)
+    if (hit) { deepLinked.current = true; setSelected(hit) }
+  }, [conversations])
+
   // Search filter
   useEffect(() => {
     if (!search.trim()) {

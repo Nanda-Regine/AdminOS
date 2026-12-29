@@ -6,7 +6,7 @@ import { withRoute, unwrap, RouteError } from '@/lib/api/withRoute'
 const bodySchema = z.object({
   conversationId: z.string().uuid(),
   message: z.string().trim().min(1).max(4000),
-  channel: z.enum(['whatsapp', 'email', 'dashboard']).optional(),
+  channel: z.enum(['whatsapp', 'email', 'dashboard', 'website']).optional(),
   /** Ignored — kept so older clients still validate. See below. */
   contactIdentifier: z.string().optional(),
 })
@@ -44,6 +44,9 @@ export const POST = withRoute({
       console.error('[conversations/reply] WhatsApp send failed', e)
       throw new RouteError(502, 'WhatsApp did not accept this message. If the customer last wrote more than 24 hours ago, WhatsApp only allows approved templates.', 'send_failed')
     }
+  } else if (channel === 'website') {
+    // Nothing to send: the visitor's chat widget polls this conversation's replies.
+    // A person replying here also stops the AI from answering this chat again.
   } else if (channel === 'email') {
     throw new RouteError(501, 'Email replies are not available yet — reply on WhatsApp or by phone.', 'not_available')
   }
@@ -56,6 +59,7 @@ export const POST = withRoute({
     content: body.message,
     channel,
     from_cache: false,
+    sent_by: 'person',
   }).select('id, role, content, channel, created_at').single(), { required: true })
 
   unwrap(await supabaseAdmin

@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sanitizeForAI } from '@/lib/security/sanitize'
 import { checkRateLimit } from '@/lib/security/rateLimit'
+import { recordVisitorMessage, repliesAfter } from '@/lib/widget/service'
 
 // POST /api/widget/[tenantId]/message — visitor sends a message
-// GET  /api/widget/[tenantId]/message?session_id=X&after=Y — poll for agent replies
+// GET  /api/widget/[tenantId]/message?session_id=X&after=Y — poll for replies (AI or a person, from Inbox)
 //
 // No authentication required — this is the public-facing widget endpoint, so it is
 // rate-limited per tenant + visitor IP to prevent spam / abuse.
@@ -49,25 +50,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     ? sanitizeForAI(body.visitor_name).slice(0, 80)
     : 'Website Visitor'
 
-  const { data: inserted, error } = await supabaseAdmin
-    .from('social_messages')
-    .insert({
-      tenant_id:          tenantId,
-      platform:           'website_widget',
-      external_message_id: `widget-${body.session_id}-${Date.now()}`,
-      sender_id:          body.session_id,
-      sender_name:        safeName,
-      content:            safeMessage,
-      // CHECK allows dm|comment|review|mention — 'widget_chat' rejected every
-      // visitor message. A website chat is a direct message; platform says where.
-      message_type:       'dm',
-    })
-    .select('id')
-    .single()
-
-  if (error) return NextResponse.json({ error: 'Failed to store message' }, { status: 500 })
-
-  return NextResponse.json({ ok: true, message_id: inserted.id })
+  // Into the Inbox as a website conversation; the AI first reply and the owner's
+  // notification run from the event queue (lib/widget/service).
+  try {
+    const { messageId } = await recordVisitorMessage({ tenantId, sessionId: body.session_id.slice(0, 80), visitorName: safeName, text: safeMessage })
+    return NextResponse.json({ ok: true, message_id: messageId })
+  } catch (e) {
+    console.error('[widget] store failed', (e as Error).message)
+    return NextResponse.json({ error: 'Failed to store message' }, { status: 500 })
+  }
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ tenantId: string }> }) {
@@ -78,37 +69,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ tena
   const after     = url.searchParams.get('after')
 
   if (!sessionId) return NextResponse.json({ error: 'session_id required' }, { status: 400 })
+  if (!/^[0-9a-f-]{36}$/i.test(tenantId)) return NextResponse.json({ replies: [] })
 
-  // Validate tenant
-  const { data: tenant } = await supabaseAdmin
-    .from('tenants')
-    .select('id')
-    .eq('id', tenantId)
-    .single()
+  const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  const { success } = await checkRateLimit('api', `widget-poll:${tenantId}:${ip}`)
+  if (!success) return NextResponse.json({ replies: [] }, { status: 429 })
 
-  if (!tenant) return NextResponse.json({ replies: [] })
-
-  // Find agent replies to this session's messages
-  // Agent replies are stored as social_messages with reply_content set
-  // and linked to the session via metadata
-  let query = supabaseAdmin
-    .from('social_messages')
-    .select('id, content, created_at, reply_content, replied_at')
-    .eq('tenant_id', tenantId)
-    .eq('sender_id', sessionId)
-    .not('reply_content', 'is', null)
-
-  if (after) {
-    query = query.gt('id', after)
-  }
-
-  const { data: messages } = await query.order('created_at', { ascending: true }).limit(20)
-
-  const replies = (messages ?? []).map(m => ({
-    id:          m.id,
-    content:     m.reply_content,
-    created_at:  m.replied_at,
-  }))
-
+  // Replies from the AI or a person in the Inbox, after the visitor's last seen message.
+  const replies = await repliesAfter(tenantId, sessionId.slice(0, 80), after).catch(() => [])
   return NextResponse.json({ replies })
 }
