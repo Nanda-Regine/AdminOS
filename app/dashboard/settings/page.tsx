@@ -78,7 +78,7 @@ export default async function SettingsPage() {
             payrollDay: Number(s.payroll_day) || 25,
           }} />
           <p className="text-xs text-[var(--text-dim)] mt-4">
-            WhatsApp number: {tenant.whatsapp_number || 'not connected'} · Country: {tenant.country} · Time zone: {tenant.timezone}
+            WhatsApp contact: {tenant.whatsapp_number || 'not set'} · Country: {tenant.country} · Time zone: {tenant.timezone}
           </p>
         </Card>
 

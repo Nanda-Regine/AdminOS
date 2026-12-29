@@ -20,8 +20,9 @@ const replacements = [
   { tool: 'Copywriter / social media',  cost: 'R3,500', agent: 'Pen · Content Agent' },
 ]
 
-// The real, purchasable add-ons (source of truth: addon_catalogue). Kept in sync
-// with what a customer can actually buy through Paystack.
+// The real, purchasable add-ons (source of truth: addon_catalogue). Ring is the only
+// one on sale (Dec 29 2026): Client Portal is included from Grow, all four supported
+// languages are free on every plan, and Reach is off sale until it runs without WhatsApp.
 const addons = [
   {
     icon: '📞',
@@ -36,40 +37,17 @@ const addons = [
     bullets: ['Answers inbound calls', 'Takes messages + call summaries', 'Transfers to staff', 'Every call logged in your inbox'],
     price: 'R349/mo',
   },
-  {
-    icon: '🔗',
-    name: 'Client Portal',
-    tag: 'Self-service',
-    tagColor: '#F97316',
-    tagBg: 'rgba(249,115,22,.1)',
-    tagBorder: 'rgba(249,115,22,.25)',
-    cardBg: 'rgba(249,115,22,.05)',
-    cardBorder: 'rgba(249,115,22,.18)',
-    desc: 'A magic-link portal where your clients view invoices, pay online, and submit documents — no password to remember.',
-    bullets: ['Magic-link access (no login)', 'Clients view + pay invoices', 'Document submission', 'Branded to your business'],
-    price: 'R299/mo',
-  },
-  {
-    icon: '🗣️',
-    name: 'Languages',
-    tag: 'Multilingual',
-    tagColor: '#818CF8',
-    tagBg: 'rgba(129,140,248,.1)',
-    tagBorder: 'rgba(129,140,248,.25)',
-    cardBg: 'rgba(129,140,248,.05)',
-    cardBorder: 'rgba(129,140,248,.18)',
-    desc: 'Serve customers in English, Zulu, Xhosa and Afrikaans — auto-detected per contact, so replies come back in the language they wrote in.',
-    bullets: ['4 SA languages', 'Auto-detected per contact', 'Replies in kind', 'A warmer customer experience'],
-    price: 'R99/mo',
-  },
 ]
 
+// Plan cards. Must match plan_catalogue (max_staff, included_addons) and
+// lib/billing/accessLogic FEATURE_MIN_PLAN. Every plan: payroll, the AI assistant
+// (fair use) and English, Afrikaans, isiXhosa and isiZulu.
 const pricingPlans = [
   {
     name: 'Solo',
     price: 'R349',
-    sub: '1 person · 100 conversations/mo',
-    features: ['100 AI conversations/month', 'Overdue invoice tracking + drafted reminders', 'Daily business brief', 'POPIA compliance centre', 'Email support'],
+    sub: 'You + up to 2 staff',
+    features: ['Invoices, quotes + overdue reminders drafted for you', 'Payroll + payslips (PAYE/UIF/SDL)', 'Clock-in and leave', 'Daily business brief + Langa, your AI advisor', 'POPIA compliance centre', 'Email support'],
     highlight: false,
     cta: 'Start free trial',
     href: '/signup',
@@ -77,9 +55,9 @@ const pricingPlans = [
   {
     name: 'Grow',
     price: 'R899',
-    sub: 'Up to 5 staff · 500 conversations/mo',
+    sub: 'Up to 10 staff',
     badge: 'MOST POPULAR',
-    features: ['500 AI conversations/month', 'Staff chat', 'Employee OS (clock-in, shifts, leave)', 'Business Academy access', 'Document intelligence', 'Priority support'],
+    features: ['Everything in Solo', 'Client Portal included', 'Staff chat + shifts (Employee OS)', 'Business Academy', 'Document intelligence', 'Priority support'],
     highlight: true,
     cta: 'Start free trial',
     href: '/signup',
@@ -87,8 +65,8 @@ const pricingPlans = [
   {
     name: 'Operate',
     price: 'R1,999',
-    sub: 'Up to 20 staff · 2,000 conversations/mo',
-    features: ['2,000 AI conversations/month', 'Full operations suite (tasks, SOPs, inventory)', 'Payroll + PAYE/UIF/SDL', 'Compliance calendar', 'Business health score + daily brief', 'Dedicated support'],
+    sub: 'Up to 25 staff',
+    features: ['Everything in Grow', 'Full operations suite (tasks, SOPs, inventory)', 'Compliance calendar', 'Business health score', 'Dedicated support'],
     highlight: false,
     cta: 'Start free trial',
     href: '/signup',
@@ -96,8 +74,8 @@ const pricingPlans = [
   {
     name: 'Scale',
     price: 'R3,999',
-    sub: 'Up to 100 staff · Unlimited conversations',
-    features: ['Unlimited AI conversations', 'Business valuation engine', 'Exit readiness score', 'Multi-location branches', 'Board pack generation', 'SLA guarantee'],
+    sub: 'Up to 100 staff',
+    features: ['Everything in Operate', 'Business valuation engine', 'Exit readiness score', 'Multi-location branches', 'Board pack generation', 'SLA guarantee'],
     highlight: false,
     cta: 'Book a demo',
     href: 'https://cal.com/nanda/adminos-demo',
@@ -109,7 +87,7 @@ const faqs = [
   { q: "We're not a tech company. Is this hard to set up?", a: "Our 15-minute onboarding wizard walks you through everything. No coding. No IT support needed. Most businesses are live within the same day." },
   { q: "What happens to our data?", a: "Your data stays yours. We comply with POPIA. You can export everything at any time. We use bank-grade encryption and row-level security on all business communications." },
   { q: "Does it integrate with our existing accounting software?", a: "AdminOS includes a built-in payroll engine (PAYE/UIF/SDL) and cash flow forecasting. Xero sync is on the integrations roadmap. You can also export payroll runs and financial summaries in standard formats." },
-  { q: "Is there a lock-in contract?", a: "No lock-in contracts. Monthly billing, cancel anytime. Scale and Partner clients can negotiate annual contracts at a 15% discount." },
+  { q: "Is there a lock-in contract?", a: "No lock-in contracts. Pay monthly and cancel anytime, or pay yearly and get 2 months free." },
   { q: "How does load-shedding affect AdminOS?", a: "AdminOS is a PWA with offline capability. Queued actions retry automatically when connectivity returns. The staff app saves clock-ins offline and sends them with the correct time." },
 ]
 
@@ -456,7 +434,7 @@ export default function HomePage() {
         .pen-cursor { display:inline-block; width:2px; height:14px; background:var(--orange); margin-left:2px; animation: blink 1s 3s step-end infinite; opacity:0; animation-fill-mode:both; }
         .pen-action { font-size:11px; color:var(--orange); font-weight:600; margin-top:8px; animation: fadeIn .5s 3.5s both; opacity:0; }
 
-        /* ── Add-ons grid (5 real add-ons — flows responsively) ── */
+        /* ── Add-ons grid (flows responsively) ── */
         .addons-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1077,7 +1055,7 @@ export default function HomePage() {
               </div>
 
               <div style={{ marginTop: 40, textAlign: 'center' }}>
-                <p style={{ color: 'var(--dim)', fontSize: 14 }}>Available on Operate, Scale & Partner plans · <a href="#pricing" style={{ color: '#06B6D4', textDecoration: 'none', fontWeight: 600 }}>See pricing →</a></p>
+                <p style={{ color: 'var(--dim)', fontSize: 14 }}>Health score from Operate · valuation, exit readiness and board pack on Scale · <a href="#pricing" style={{ color: '#06B6D4', textDecoration: 'none', fontWeight: 600 }}>See pricing →</a></p>
               </div>
             </div>
           </section>
@@ -1149,10 +1127,10 @@ export default function HomePage() {
               <p style={{ color: 'var(--orange)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', marginBottom: 12 }}>Power-ups</p>
               <h2 style={{ fontSize: 'clamp(26px, 3.5vw, 46px)', fontWeight: 900, letterSpacing: '-1.5px', marginBottom: 14 }}>Extend your OS with add-ons</h2>
               <p style={{ color: 'var(--dim)', maxWidth: 440, margin: '0 auto', lineHeight: 1.65, fontSize: 16 }}>
-                Available on all plans. Activate any add-on in one click — no setup, no developer needed.
+                Everything else is already in your plan. Ring adds an AI voice agent to any plan, in one click, with no setup.
               </p>
             </div>
-            <div className="addons-grid">
+            <div className="addons-grid" style={addons.length === 1 ? { maxWidth: 420, margin: '0 auto', gridTemplateColumns: '1fr' } : undefined}>
               {addons.map((addon, i) => (
                 <article key={addon.name} className="fu card" style={{ animationDelay: `${i * .1}s`, background: addon.cardBg, border: `1px solid ${addon.cardBorder}`, borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -1259,7 +1237,7 @@ export default function HomePage() {
               <div className="africa-grid">
                 {[
                   { icon: '🔋', title: 'Load-shedding resilient', desc: "PWA with offline capability. Queued actions retry when power returns. The staff app saves clock-ins offline." },
-                  { icon: '🗣️', title: '4 SA languages', desc: "English, Zulu, Xhosa and Afrikaans — Langa detects which one your customer is using and replies in kind, automatically." },
+                  { icon: '🗣️', title: '4 SA languages, every plan', desc: "English, Afrikaans, isiXhosa and isiZulu — AdminOS detects which one your customer is writing in and replies in kind, automatically." },
                   { icon: '🔒', title: 'Built for POPIA', desc: "Designed around South Africa's Protection of Personal Information Act — right-to-erasure, audit trail, per-tenant data isolation, and a compliance centre. Compliance is yours to determine; we build the tooling for it." },
                 ].map((item) => (
                   <div key={item.title} className="card" style={{ background: 'rgba(255,255,255,.02)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 20, padding: 24 }}>
@@ -1291,7 +1269,7 @@ export default function HomePage() {
             <div style={{ textAlign: 'center', marginBottom: 56 }}>
               <p style={{ color: 'var(--orange)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', marginBottom: 12 }}>Pricing</p>
               <h2 style={{ fontSize: 'clamp(28px, 4vw, 50px)', fontWeight: 900, letterSpacing: '-2px', marginBottom: 12 }}>Simple, transparent pricing</h2>
-              <p style={{ color: 'var(--dim)' }}>All prices in South African Rand. No hidden fees. Cancel anytime.</p>
+              <p style={{ color: 'var(--dim)' }}>All prices in South African Rand. No hidden fees. Cancel anytime. Every plan starts with a 14-day free trial of Operate: the full product, payroll included.</p>
             </div>
 
             <div className="pricing-grid">
@@ -1351,7 +1329,7 @@ export default function HomePage() {
               ))}
             </div>
             <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--dimmest)', marginTop: 24 }}>
-              Annual billing available (save 2 months). Partner plan (R9,999/mo) for white-label resellers — <Link href="/contact" style={{ color: 'var(--dimmer)', textDecoration: 'underline' }}>contact us</Link>.
+              Pay yearly and get 2 months free. More staff than your plan covers? Add 5 at a time for R179 a month. Accountants, bookkeepers and franchise groups — <Link href="/contact" style={{ color: 'var(--dimmer)', textDecoration: 'underline' }}>ask about our practice programme</Link>.
             </p>
           </section>
 

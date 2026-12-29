@@ -72,13 +72,19 @@ export const PLAN_RANK: Record<PlanSlug, number> = { solo: 0, grow: 1, operate: 
 
 export const isPlanSlug = (s: unknown): s is PlanSlug => typeof s === 'string' && (PLANS as readonly string[]).includes(s)
 
+/** The plan a trial runs on: the full product short of the Scale growth suite (owner, Dec 29 2026). */
+export const TRIAL_PLAN: PlanSlug = 'operate'
+
 /**
  * The plan a business may use right now. A lapsed business keeps its data (read-only,
  * enforced in middleware) but gets no paid tier: it falls back to the lowest plan.
+ * A trial gets at least TRIAL_PLAN, so people try what they would buy.
  */
 export function effectivePlan(storedPlan: unknown, state: AccessState): PlanSlug {
   if (isLapsed(state)) return 'solo'
-  return isPlanSlug(storedPlan) ? storedPlan : 'solo'
+  const stored: PlanSlug = isPlanSlug(storedPlan) ? storedPlan : 'solo'
+  if (state === 'trial' && PLAN_RANK[stored] < PLAN_RANK[TRIAL_PLAN]) return TRIAL_PLAN
+  return stored
 }
 
 /**
@@ -87,8 +93,8 @@ export function effectivePlan(storedPlan: unknown, state: AccessState): PlanSlug
  */
 export const FEATURE_MIN_PLAN = {
   academy: 'grow',        // "Business Academy access" (Grow)
-  payroll: 'operate',     // "Payroll + PAYE/UIF/SDL" (Operate)
-  health_score: 'operate', // "Business health score + daily brief" (Operate)
+  payroll: 'solo',        // every plan since Dec 29 2026 (the market sells payroll per head from R95)
+  health_score: 'operate', // "Business health score" (Operate)
   branches: 'scale',      // "Multi-location branches" (Scale)
   valuation: 'scale',     // "Business valuation engine" + "Exit readiness score" (Scale)
   benchmarks: 'scale',    // sector benchmarking sits with valuation in the growth suite
@@ -116,11 +122,11 @@ export function seatAvailable(maxStaff: number | null | undefined, current: numb
 // ─── Languages add-on ───────────────────────────────────────────────────────
 
 /**
- * Languages every plan gets. Others (isiZulu, isiXhosa, and the rest of the 11) are
- * the Languages add-on, bundled from Grow up. Owner decision pending: this default
- * keeps English and Afrikaans free.
+ * Languages every plan gets: all four AdminOS detects (owner, Dec 29 2026). The R99
+ * Languages add-on is retired; replyLanguage keeps the add-on flag so a future paid
+ * language pack can slot in without touching the engine.
  */
-export const FREE_LANGUAGES: readonly string[] = ['English', 'Afrikaans']
+export const FREE_LANGUAGES: readonly string[] = ['English', 'Afrikaans', 'Xhosa', 'Zulu']
 
 /** The language the AI should answer in, given what was detected and the add-on. */
 export function replyLanguage(detected: string | null | undefined, hasLanguagesAddon: boolean): string {

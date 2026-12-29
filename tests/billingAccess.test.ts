@@ -56,9 +56,9 @@ test('a lapsed business falls back to solo; others keep their plan', () => {
 })
 
 test('feature ladder matches the landing page', () => {
-  assert.equal(planAllows('solo', 'payroll'), false)
-  assert.equal(planAllows('grow', 'payroll'), false)
-  assert.equal(planAllows('operate', 'payroll'), true)
+  assert.equal(planAllows('solo', 'payroll'), true)
+  assert.equal(planAllows('solo', 'health_score'), false)
+  assert.equal(planAllows('operate', 'health_score'), true)
   assert.equal(planAllows('solo', 'academy'), false)
   assert.equal(planAllows('grow', 'academy'), true)
   assert.equal(planAllows('operate', 'valuation'), false)
@@ -75,12 +75,21 @@ test('seats: null is unlimited, otherwise strictly below the max', () => {
 
 // ─── languages ──────────────────────────────────────────────────────────────
 
-test('without the Languages add-on, only English and Afrikaans are answered in kind', () => {
-  assert.equal(replyLanguage('Zulu', false), 'English')
-  assert.equal(replyLanguage('Xhosa', false), 'English')
+test('all four detected languages are free on every plan', () => {
+  assert.equal(replyLanguage('Zulu', false), 'Zulu')
+  assert.equal(replyLanguage('Xhosa', false), 'Xhosa')
   assert.equal(replyLanguage('Afrikaans', false), 'Afrikaans')
   assert.equal(replyLanguage('English', false), 'English')
   assert.equal(replyLanguage(undefined, false), 'English')
+  assert.equal(replyLanguage('Sesotho', false), 'English')
+})
+
+test('a trial runs on Operate; a paid higher plan keeps its own', () => {
+  assert.equal(effectivePlan('solo', 'trial'), 'operate')
+  assert.equal(effectivePlan('grow', 'trial'), 'operate')
+  assert.equal(effectivePlan('scale', 'trial'), 'scale')
+  assert.equal(effectivePlan('solo', 'lapsed'), 'solo')
+  assert.equal(effectivePlan('solo', 'active'), 'solo')
 })
 
 test('with the add-on, every detected language is answered in kind', () => {

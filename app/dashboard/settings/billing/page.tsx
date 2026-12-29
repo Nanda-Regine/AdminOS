@@ -18,13 +18,13 @@ const ADDON_UI: Record<AddonSlug, { icon: typeof Phone; color: string }> = {
   client_portal: { icon: Globe,     color: '#0EA5E9' },
 }
 
+// Shown on every plan card (first 4). Only what every plan really includes.
 const PLAN_FEATURES = [
-  'All 6 AI agents',
-  'WhatsApp Cloud API',
   'Invoicing & debt recovery',
-  'Staff wellness monitoring',
+  'Payroll + payslips (PAYE/UIF/SDL)',
+  'Clock-in & leave',
+  'English, Afrikaans, isiXhosa, isiZulu',
   'POPIA compliance tools',
-  'Analytics dashboard',
 ]
 
 type PlanRow = {
@@ -195,7 +195,7 @@ export default async function BillingPage({
                   </div>
                   <ul className="space-y-2 text-sm mb-4 flex-1" style={{ color: 'var(--text-secondary)' }}>
                     <li>👥 {plan.max_staff ? `${plan.max_staff} staff` : 'Unlimited staff'}</li>
-                    <li>💬 {plan.max_conversations_monthly ? `${plan.max_conversations_monthly.toLocaleString()}/mo` : 'Unlimited'} AI convos</li>
+                    <li>💬 AI assistant + payroll on every plan</li>
                     {PLAN_FEATURES.slice(0, 4).map(f => (
                       <li key={f} className="flex items-center gap-1.5">
                         <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#22C55E' }} />{f}

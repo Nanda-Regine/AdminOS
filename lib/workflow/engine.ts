@@ -8,7 +8,6 @@ import { notifyTenant } from '@/lib/notifications/notify'
 import { Tenant, Message, WellnessScore } from '@/types/database'
 import { sastDate } from '@/lib/time/sast'
 import { getTenantAccess } from '@/lib/billing/access'
-import { tenantHasAddon } from '@/lib/billing/addons'
 import { replyLanguage } from '@/lib/billing/accessLogic'
 
 interface WorkflowContext {
@@ -134,7 +133,6 @@ const steps = {
       }).catch(() => undefined)
       return
     }
-    ;(ctx as Record<string, unknown>).hasLanguages = await tenantHasAddon(ctx.tenant.id, 'languages').catch(() => true)
 
     const plan  = access.plan
     const limit = PLAN_LIMITS[plan] ?? 500
@@ -152,11 +150,9 @@ const steps = {
     if (!ctx.text) return
 
     // Prepend language instruction when the detected language isn't English.
-    // isiZulu, isiXhosa and the rest are the Languages add-on (bundled from Grow);
-    // without it the AI answers in English (or Afrikaans). Audit 2026-12-29: the
-    // add-on was sold at R99 but every business got every language.
-    const hasLanguages  = (ctx as Record<string, unknown>).hasLanguages !== false
-    const language      = replyLanguage((ctx as Record<string, unknown>).language as string, hasLanguages)
+    // English, Afrikaans, isiXhosa and isiZulu are free on every plan (Dec 29 2026);
+    // replyLanguage falls back to English for anything else.
+    const language      = replyLanguage((ctx as Record<string, unknown>).language as string, false)
     const textToProcess = language && language !== 'English'
       ? `[Please respond in ${language}]\n${ctx.text}`
       : ctx.text

@@ -9,7 +9,7 @@ import { checkPermission } from '@/lib/auth/permissions'
 
 const DATA_REGISTER = [
   {
-    category:      'WhatsApp conversations',
+    category:      'Customer conversations',
     fields:        'Phone number, message content, intent, sentiment, timestamp',
     legalBasis:    'Legitimate interest — business communication',
     retention:     '24 months',

@@ -10,11 +10,13 @@ import type { Addon, Plan } from '@/lib/billing/gates'
 const ADDON_INFO: Record<Addon, { name: string; price: string; benefits: string[]; includedFrom: string }> = {
   ring:          { name: 'Ring',          price: 'R349/mo', includedFrom: 'Partner',
     benefits: ['AI voice agent answers every call', 'Takes messages & transfers to staff', 'Full call log + recordings'] },
-  reach:         { name: 'Reach',         price: 'R199/mo', includedFrom: 'Operate',
-    benefits: ['Broadcast to all contacts on WhatsApp', 'Audience filters & delivery tracking', 'Campaign performance analytics'] },
-  languages:     { name: 'Languages',     price: 'R99/mo',  includedFrom: 'Grow',
-    benefits: ['AI replies in all 11 SA languages', 'Auto-detected per contact', 'Meet customers in their language'] },
-  client_portal: { name: 'Client Portal', price: 'R299/mo', includedFrom: 'Scale',
+  // Off sale (Dec 29 2026): Reach sent over WhatsApp, which AdminOS no longer has.
+  reach:         { name: 'Reach',         price: 'Not on sale', includedFrom: 'Operate',
+    benefits: ['Broadcasts are being rebuilt for email and SMS', 'Existing campaigns stay viewable', 'We will let you know when it is back'] },
+  // Free on every plan since Dec 29 2026; kept so legacy references still render.
+  languages:     { name: 'Languages',     price: 'Free',    includedFrom: 'Solo',
+    benefits: ['English, Afrikaans, isiXhosa and isiZulu', 'Auto-detected per contact', 'Included on every plan'] },
+  client_portal: { name: 'Client Portal', price: 'R299/mo', includedFrom: 'Grow',
     benefits: ['Magic-link self-service portal', 'Clients view & pay invoices online', 'Submit documents securely'] },
 }
 
