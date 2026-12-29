@@ -144,6 +144,7 @@ export default async function CashCockpit() {
                 <ArsenalLink href="/dashboard/invoices" icon={<Receipt className="w-4 h-4" />} label="New invoice" />
                 <ArsenalLink href="/api/money/export?type=vat201" icon={<Landmark className="w-4 h-4" />} label="Export VAT201 working paper" download />
                 <ArsenalLink href="/api/money/export?type=journal" icon={<FileSpreadsheet className="w-4 h-4" />} label="Export journal (Xero/Sage)" download />
+                <ArsenalLink href="/dashboard/money/reports" icon={<FileSpreadsheet className="w-4 h-4" />} label="Accountant pack (whole month, one ZIP)" />
                 <ArsenalLink href="/dashboard/cashflow" icon={<TrendingUp className="w-4 h-4" />} label="90-day cashflow forecast" />
               </div>
             </div>

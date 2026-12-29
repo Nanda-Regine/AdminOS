@@ -29,8 +29,13 @@ export function ReportsPanel() {
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Pick a month, then download the pack for your accountant.</p>
         </div>
         <input type="month" value={month} onChange={e => setMonth(e.target.value)}
-          className="rounded-lg px-3 py-2 text-sm ml-auto"
+          className="rounded-lg px-3 py-2 text-sm ml-auto min-h-[44px]"
           style={{ background: 'var(--surface-2)', color: 'var(--text-primary)', border: '1px solid var(--border)' }} />
+        <a href={`/api/money/accountant-pack?month=${month}`} download
+          className="w-full md:w-auto min-h-[44px] px-4 rounded-xl text-sm font-semibold flex items-center justify-center"
+          style={{ background: 'var(--indigo)', color: '#fff' }}>
+          Download the whole month (ZIP for your accountant)
+        </a>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
