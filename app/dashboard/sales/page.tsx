@@ -9,7 +9,7 @@ import { publishSignal } from '@/lib/signals/bus'
 import { checkPermission } from '@/lib/auth/permissions'
 import {
   MessageSquare, ArrowRight, Users, TrendingUp, Snowflake,
-  ChevronRight, Radio, Zap, UserPlus, AlertTriangle,
+  ChevronRight, Mail, UserPlus, AlertTriangle,
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -32,11 +32,11 @@ export default async function SalesCockpit() {
   // ── The Closer leads ───────────────────────────────────────────────────────
   let lead: { line: string; action: string; href: string }
   if (setup.contacts === 0) {
-    lead = { line: `Your customer list is empty — add your first contact, or connect WhatsApp so conversations land here automatically.`, action: 'Add a contact', href: '/dashboard/contacts?new=1' }
+    lead = { line: `Your customer list is empty — add your first contact, or switch on website chat so enquiries land here by themselves.`, action: 'Add a contact', href: '/dashboard/contacts?new=1' }
   } else if (needAttention > 0) {
     lead = { line: `${needAttention} customer${needAttention > 1 ? 's are' : ' is'} unhappy or urgent right now — respond first. Churn happens fastest here, and a fast reply saves the relationship.`, action: 'Open the inbox', href: '/dashboard/inbox' }
   } else if (staleContacts.length > 0) {
-    lead = { line: `${staleContacts.length} good contact${staleContacts.length > 1 ? 's have' : ' has'} gone quiet for 30+ days — leads go cold fast. A message or a sequence brings them back.`, action: 'Re-engage them', href: '/dashboard/reach' }
+    lead = { line: `${staleContacts.length} good contact${staleContacts.length > 1 ? 's have' : ' has'} gone quiet for 30+ days — leads go cold fast. A short email brings them back.`, action: 'Write to them', href: '/dashboard/email-studio' }
   } else {
     lead = { line: `Pipeline is warm — ${openConversations} open conversation${openConversations === 1 ? '' : 's'} across ${totalContacts} contacts. Keep them moving.`, action: 'Open the inbox', href: '/dashboard/inbox' }
   }
@@ -146,8 +146,7 @@ export default async function SalesCockpit() {
               <p className="text-[10px] uppercase tracking-wider mb-3 font-semibold" style={{ color: 'var(--text-muted)' }}>Arsenal</p>
               <div className="space-y-2">
                 <ArsenalLink href="/dashboard/contacts" icon={<UserPlus className="w-4 h-4" />} label="Add contact" />
-                <ArsenalLink href="/dashboard/reach" icon={<Radio className="w-4 h-4" />} label="Send a broadcast" />
-                <ArsenalLink href="/dashboard/sequences" icon={<Zap className="w-4 h-4" />} label="Start a sequence" />
+                <ArsenalLink href="/dashboard/email-studio" icon={<Mail className="w-4 h-4" />} label="Write an email" />
                 <ArsenalLink href="/dashboard/inbox" icon={<MessageSquare className="w-4 h-4" />} label="Open the inbox" />
               </div>
             </div>
