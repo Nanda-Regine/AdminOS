@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { checkRateLimit } from '@/lib/security/rateLimit'
 import { isOpen, outstanding } from '@/lib/invoices/status'
@@ -10,6 +11,8 @@ import { notifyTenant } from '@/lib/notifications/notify'
 // customer tells the business they paid by EFT. Pauses automatic reminders for a few
 // days and tells the owner; it never marks the invoice paid (only the bank statement
 // match does, see lib/invoices/paymentReport).
+const bodySchema = z.object({ invoiceId: z.string().uuid(), note: z.string().max(500).optional() })
+
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   if (!/^[a-f0-9]{64}$/.test(token)) return NextResponse.json({ error: 'Link not valid' }, { status: 404 })
@@ -18,9 +21,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const { success } = await checkRateLimit('api', `portal-paid:${ip}`)
   if (!success) return NextResponse.json({ error: 'Too many requests, try again shortly' }, { status: 429 })
 
-  const body = await request.json().catch(() => null) as { invoiceId?: unknown; note?: unknown } | null
-  const invoiceId = typeof body?.invoiceId === 'string' && /^[0-9a-f-]{36}$/i.test(body.invoiceId) ? body.invoiceId : null
-  if (!invoiceId) return NextResponse.json({ error: 'Which invoice?' }, { status: 400 })
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: 'Which invoice?' }, { status: 400 })
+  const body = parsed.data
+  const invoiceId = body.invoiceId
 
   const { data: session } = await supabaseAdmin
     .from('portal_sessions').select('tenant_id, contact_id')
@@ -35,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if (!isOpen(inv.status)) return NextResponse.json({ ok: true, alreadySettled: true })
 
   const now = new Date().toISOString()
-  const note = cleanPaymentNote(body?.note)
+  const note = cleanPaymentNote(body.note)
   const { error } = await supabaseAdmin.from('invoices')
     .update({ payment_reported_at: now, payment_reported_note: note })
     .eq('id', invoiceId).eq('tenant_id', tenantId)
