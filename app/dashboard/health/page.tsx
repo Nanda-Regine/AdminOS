@@ -1,3 +1,6 @@
+import { getTenantAccess } from '@/lib/billing/access'
+import { planAllows } from '@/lib/billing/accessLogic'
+import { PlanLockedNotice } from '@/components/billing/PlanLockedNotice'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { TopBar } from '@/components/dashboard/TopBar'
@@ -89,6 +92,8 @@ export default async function HealthPage() {
   if (!(await checkPermission('view_analytics'))) notFound()
 
   const tenantId = user.app_metadata?.tenant_id as string
+  const access = await getTenantAccess(tenantId)
+  const locked = !planAllows(access.plan, 'health_score')
 
   const { data: snapshots } = await supabaseAdmin
     .from('business_health_snapshots')
@@ -119,6 +124,7 @@ export default async function HealthPage() {
         subtitle="Holistic health score across 6 dimensions"
       />
       <div className="p-4 md:p-6 space-y-6">
+        {locked && <PlanLockedNotice feature="health_score" state={access.state} />}
 
         {!latest ? (
           <Card>

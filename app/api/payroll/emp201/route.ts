@@ -1,3 +1,4 @@
+import { requirePlanFeature } from '@/lib/billing/access'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -15,6 +16,7 @@ const query = z.object({
 })
 
 export const GET = withRoute({ action: 'payroll.read', query }, async ({ ctx, query: q }) => {
+  await requirePlanFeature(ctx.tenantId, 'payroll')
   const { tenantId } = ctx
   const asCsv = q.format === 'csv' || q.download === 'true'
 

@@ -7,6 +7,9 @@ import { upsertContact } from '@/lib/contacts/upsert'
 import { notifyTenant } from '@/lib/notifications/notify'
 import { Tenant, Message, WellnessScore } from '@/types/database'
 import { sastDate } from '@/lib/time/sast'
+import { getTenantAccess } from '@/lib/billing/access'
+import { tenantHasAddon } from '@/lib/billing/addons'
+import { replyLanguage } from '@/lib/billing/accessLogic'
 
 interface WorkflowContext {
   tenant: Tenant
@@ -114,7 +117,26 @@ const steps = {
   // Gate the AI call behind plan quota — fail gracefully if over limit
   async checkPlanLimits(ctx: WorkflowContext, result: WorkflowResult): Promise<void> {
     if (result.response) return // FAQ cache already answered — no AI call needed, don't count it
-    const plan  = ctx.tenant.plan || 'starter'
+
+    // A business whose trial or plan has ended gets no AI replies (audit 2026-12-29:
+    // lapsed tenants kept full AI use, at our cost). The customer gets a neutral
+    // holding reply, the message still lands in the inbox, the owner is told once a day.
+    const access = await getTenantAccess(ctx.tenant.id)
+    if (access.lapsed) {
+      result.response = `Thanks for your message! A member of our team will reply to you shortly.`
+      ;(ctx as Record<string, unknown>).overLimit = true
+      await notifyTenant(ctx.tenant.id, {
+        type: 'billing.lapsed_ai_paused',
+        title: 'AI replies are paused',
+        body: 'Your AdminOS plan has ended, so customers get a holding reply instead of an AI answer. Their messages are in your Inbox. Choose a plan in Settings, Billing to switch AI replies back on.',
+        actionUrl: '/dashboard/settings/billing',
+        dedupeKey: `lapsed-ai-${ctx.tenant.id}-${sastDate()}`,
+      }).catch(() => undefined)
+      return
+    }
+    ;(ctx as Record<string, unknown>).hasLanguages = await tenantHasAddon(ctx.tenant.id, 'languages').catch(() => true)
+
+    const plan  = access.plan
     const limit = PLAN_LIMITS[plan] ?? 500
     if (limit === Infinity) return
 
@@ -129,8 +151,12 @@ const steps = {
     if (result.response) return // already answered (cache or over-limit)
     if (!ctx.text) return
 
-    // Prepend language instruction when the detected language isn't English
-    const language      = (ctx as Record<string, unknown>).language as string
+    // Prepend language instruction when the detected language isn't English.
+    // isiZulu, isiXhosa and the rest are the Languages add-on (bundled from Grow);
+    // without it the AI answers in English (or Afrikaans). Audit 2026-12-29: the
+    // add-on was sold at R99 but every business got every language.
+    const hasLanguages  = (ctx as Record<string, unknown>).hasLanguages !== false
+    const language      = replyLanguage((ctx as Record<string, unknown>).language as string, hasLanguages)
     const textToProcess = language && language !== 'English'
       ? `[Please respond in ${language}]\n${ctx.text}`
       : ctx.text

@@ -1,3 +1,4 @@
+import { planFeatureDenied } from '@/lib/billing/access'
 import { NextResponse } from 'next/server'
 import { writeAuditLog, getClientIp } from '@/lib/security/audit'
 import { createClient } from '@/lib/supabase/server'
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
 
   // Branch management requires admin-level permission
   if (!(await checkPermission('manage_settings'))) return new NextResponse('Forbidden', { status: 403 })
+  const planDenied = await planFeatureDenied(tenantId, 'branches'); if (planDenied) return planDenied
 
   let body: z.infer<typeof createSchema>
   try { body = createSchema.parse(await request.json()) } catch (e) {

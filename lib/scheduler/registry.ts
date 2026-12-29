@@ -8,6 +8,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { jobCtx } from '@/lib/scheduler/ctx'
 import { runEvents } from '@/lib/events/dispatch'
 import { trialExpiryCronHandler } from '@/inngest/functions/trialExpiry'
+import { reconcileBilling } from '@/lib/billing/reconcile'
 import { benchmarkCalculateFunctionHandler } from '@/inngest/functions/benchmarkCalculate'
 import { loyaltyExpiryFunctionHandler } from '@/inngest/functions/loyaltyExpiry'
 import { fanOutBriefCronHandler } from '@/inngest/functions/fanOutBrief'
@@ -49,6 +50,8 @@ export const JOBS: JobDef[] = [
 
   // Moved from Inngest (6 Dec 2026, phase B). Same ids and schedules (UTC). All idempotent.
   { id: 'trial-expiry-cron', cron: '0 3 * * *', run: () => trialExpiryCronHandler(jobCtx) },
+  // Dec 29 2026: match our billing records to Paystack (missed renewals, ended plans, double billing).
+  { id: 'billing-reconcile', cron: '15 3 * * *', run: () => reconcileBilling() },
   { id: 'benchmark-calculate-weekly', cron: '0 2 * * 0', run: () => benchmarkCalculateFunctionHandler(jobCtx) },
   { id: 'loyalty-expiry-year-end', cron: '0 23 31 12 *', run: () => loyaltyExpiryFunctionHandler(jobCtx) },
 

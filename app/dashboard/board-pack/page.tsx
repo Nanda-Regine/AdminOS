@@ -1,3 +1,6 @@
+import { getTenantAccess } from '@/lib/billing/access'
+import { planAllows } from '@/lib/billing/accessLogic'
+import { PlanLockedNotice } from '@/components/billing/PlanLockedNotice'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { TopBar } from '@/components/dashboard/TopBar'
@@ -81,6 +84,8 @@ export default async function BoardPackPage() {
   if (!(await checkPermission('view_financials'))) notFound()
 
   const tenantId = user.app_metadata?.tenant_id as string
+  const access = await getTenantAccess(tenantId)
+  const locked = !planAllows(access.plan, 'board_pack')
 
   // Real columns are period_start / pack_data / created_at — aliased so the
   // render (pack.month / pack.data / pack.generated_at) is unchanged.
@@ -106,6 +111,7 @@ export default async function BoardPackPage() {
     <div>
       <TopBar title="Board Pack" subtitle="Monthly governance reports" />
       <div className="p-4 md:p-6 space-y-6">
+        {locked && <PlanLockedNotice feature="board_pack" state={access.state} />}
 
         {boardPacks.length === 0 ? (
           <Card>

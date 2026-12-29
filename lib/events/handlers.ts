@@ -1,5 +1,6 @@
 import type { OwnEvent } from '@/lib/events/own'
 import { debtRecoveryEngineHandler } from '@/inngest/functions/debtRecovery'
+import { cancelSupersededPlans } from '@/lib/billing/supersede'
 
 /** Every event in OWN_EVENTS must have exactly one handler here (the type enforces it). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -7,4 +8,9 @@ export type EventHandler = (ctx: { event: { data: Record<string, unknown> }; ste
 
 export const EVENT_HANDLERS: Record<OwnEvent, EventHandler> = {
   'adminos/invoice.overdue': debtRecoveryEngineHandler,
+  'adminos/billing.plan_activated': async ({ event }) => cancelSupersededPlans({
+    tenantId: String(event.data.tenant_id ?? ''),
+    plan: String(event.data.plan ?? ''),
+    email: String(event.data.email ?? ''),
+  }),
 }

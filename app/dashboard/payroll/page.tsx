@@ -1,3 +1,6 @@
+import { getTenantAccess } from '@/lib/billing/access'
+import { planAllows } from '@/lib/billing/accessLogic'
+import { PlanLockedNotice } from '@/components/billing/PlanLockedNotice'
 import { createClient } from '@/lib/supabase/server'
 import { RunPayrollForm } from './RunPayrollForm'
 import { PayrollRunActions } from './PayrollRunActions'
@@ -46,6 +49,8 @@ export default async function PayrollPage() {
   if (!(await checkPermission('view_payroll'))) notFound()
 
   const tenantId = user.app_metadata?.tenant_id as string
+  const access = await getTenantAccess(tenantId)
+  const locked = !planAllows(access.plan, 'payroll')
 
   const { data: runs } = await supabaseAdmin
     .from('payroll_runs')
@@ -77,8 +82,9 @@ export default async function PayrollPage() {
   return (
     <div>
       <TopBar title="Payroll" subtitle="Calculate, review, then send payslips"
-        actions={<RunPayrollForm defaultMonth={now.getMonth() + 1} defaultYear={now.getFullYear()} />} />
+        actions={locked ? undefined : <RunPayrollForm defaultMonth={now.getMonth() + 1} defaultYear={now.getFullYear()} />} />
       <div className="p-4 md:p-6 space-y-6">
+        {locked && <PlanLockedNotice feature="payroll" state={access.state} />}
 
         {latestRun ? (
           <Card>

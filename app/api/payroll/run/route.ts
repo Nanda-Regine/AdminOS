@@ -1,3 +1,4 @@
+import { requirePlanFeature } from '@/lib/billing/access'
 import { randomBytes } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { z } from 'zod'
@@ -40,6 +41,7 @@ export const POST = withRoute({
   audit: 'payroll.run',
   resourceType: 'payroll_run',
 }, async ({ ctx, body }) => {
+  await requirePlanFeature(ctx.tenantId, 'payroll')
   const { tenantId, userId } = ctx
   const { periodMonth, periodYear } = body
   const now = new Date()

@@ -1,3 +1,4 @@
+import { requirePlanFeature } from '@/lib/billing/access'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { inngest } from '@/inngest/client'
 import { withRoute, unwrap, conflict } from '@/lib/api/withRoute'
@@ -15,6 +16,7 @@ export const POST = withRoute({
   audit: 'payroll.distributed',
   resourceType: 'payroll_run',
 }, async ({ ctx, params }) => {
+  await requirePlanFeature(ctx.tenantId, 'payroll')
   const { tenantId } = ctx
   const payrollRunId = params.id
 

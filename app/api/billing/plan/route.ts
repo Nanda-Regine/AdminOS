@@ -78,34 +78,24 @@ export async function POST(request: Request) {
     effective_date: sastDate(),
   })
 
-  // Plan activation on UPGRADE comes ONLY from the verified payment webhook
-  // (/api/paystack/webhook on charge.success). This route must never flip the
-  // plan on an upgrade just because the client supplied a token string — the
-  // token is unverified request input, so trusting it let any manage_billing
-  // user upgrade to any tier for free. Downgrades take effect immediately (no
-  // payment needed); the upgrade path is: this record → checkout → Paystack →
-  // webhook activates the tenant.
+  // Every plan change, up OR down, goes through checkout: the verified payment webhook
+  // (/api/paystack/webhook, charge.success) switches the plan, and the queued
+  // 'adminos/billing.plan_activated' job then cancels the old Paystack subscription.
+  // Before Dec 29 2026 a downgrade here flipped tenants.plan at once and left the higher
+  // Paystack plan billing every month. This route never changes the plan itself.
   const PLAN_RANK: Record<string, number> = { solo: 0, grow: 1, operate: 2, scale: 3, partner: 4 }
   const isDowngrade = (PLAN_RANK[body.newPlan] ?? 0) < (PLAN_RANK[previousPlan] ?? 0)
 
-  if (isDowngrade) {
-    await supabaseAdmin
-      .from('tenants')
-      .update({ plan: body.newPlan })
-      .eq('id', tenantId)
-  }
-
   await writeAuditLog({
-    tenantId, actor: user.id, action: isDowngrade ? 'billing.plan_downgraded' : 'billing.plan_upgrade_requested',
+    tenantId, actor: user.id, action: isDowngrade ? 'billing.plan_downgrade_requested' : 'billing.plan_upgrade_requested',
     resourceType: 'tenant', resourceId: tenantId, ipAddress: getClientIp(request),
     metadata: { from: previousPlan, to: body.newPlan, reason: body.reason ?? 'user_requested' },
   })
   return NextResponse.json({
     previous_plan: previousPlan,
     new_plan:      body.newPlan,
-    status:        isDowngrade ? 'effective_immediately' : 'pending_payment_confirmation',
-    message:       isDowngrade
-      ? `Your plan has been downgraded to ${body.newPlan}.`
-      : `Your upgrade to ${body.newPlan} will be activated once payment is confirmed.`,
+    status:        'pending_payment_confirmation',
+    checkoutUrl:   `/api/billing/checkout?plan=${body.newPlan}`,
+    message:       `Your plan changes to ${body.newPlan} once payment is confirmed. Your old plan's subscription is then cancelled, so you are never billed for both.`,
   })
 }

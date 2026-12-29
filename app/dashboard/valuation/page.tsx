@@ -1,3 +1,6 @@
+import { getTenantAccess } from '@/lib/billing/access'
+import { planAllows } from '@/lib/billing/accessLogic'
+import { PlanLockedNotice } from '@/components/billing/PlanLockedNotice'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { TopBar } from '@/components/dashboard/TopBar'
@@ -70,6 +73,8 @@ export default async function ValuationPage() {
   if (!(await checkPermission('view_financials'))) notFound()
 
   const tenantId = user.app_metadata?.tenant_id as string
+  const access = await getTenantAccess(tenantId)
+  const locked = !planAllows(access.plan, 'valuation')
 
   // Real columns: estimated_value / exit_details / sector — aliased so the
   // render (valuation_estimate / drivers / methodology) is unchanged.
@@ -90,6 +95,7 @@ export default async function ValuationPage() {
     <div>
       <TopBar title="Business Valuation" subtitle="Understand and grow your business value" />
       <div className="p-4 md:p-6 space-y-6">
+        {locked && <PlanLockedNotice feature="valuation" state={access.state} />}
 
         {/* Big number */}
         <Card>

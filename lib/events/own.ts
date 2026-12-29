@@ -6,6 +6,7 @@
  */
 export const OWN_EVENTS = [
   'adminos/invoice.overdue',
+  'adminos/billing.plan_activated',   // cancel the superseded Paystack plan (lib/billing/supersede)
 ] as const
 export type OwnEvent = (typeof OWN_EVENTS)[number]
 

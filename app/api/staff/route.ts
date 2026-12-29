@@ -1,3 +1,4 @@
+import { requireStaffSeat } from '@/lib/billing/access'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { z } from 'zod'
 import { autoPromoteToTeamMode } from '@/lib/tenant/mode'
@@ -49,6 +50,7 @@ export const POST = withRoute({
   audit: 'staff.created',
   resourceType: 'staff',
 }, async ({ ctx, body }) => {
+  await requireStaffSeat(ctx.tenantId)
   const data = unwrap(await supabaseAdmin
     .from('staff')
     .insert({

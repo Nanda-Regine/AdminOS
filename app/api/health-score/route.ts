@@ -1,3 +1,4 @@
+import { planFeatureDenied } from '@/lib/billing/access'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
@@ -11,6 +12,7 @@ export async function GET(request: Request) {
 
   const tenantId = user.app_metadata?.tenant_id as string
   if (!tenantId) return new NextResponse('No tenant', { status: 400 })
+  const planDenied = await planFeatureDenied(tenantId, 'health_score'); if (planDenied) return planDenied
 
   const url     = new URL(request.url)
   const refresh = url.searchParams.get('refresh') === 'true'

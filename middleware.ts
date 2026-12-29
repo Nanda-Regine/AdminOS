@@ -1,5 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { resolveAccess, isLapsed, type SubRow } from '@/lib/billing/accessLogic'
 
 const PUBLIC_PATHS = [
   '/',
@@ -74,6 +76,7 @@ const BILLING_EXEMPT = [
   '/api/compliance/',
   '/api/auth/',
   '/api/onboarding/',
+  '/api/account/',   // POPIA: a lapsed business can still export or delete its data
 ]
 
 export async function middleware(request: NextRequest) {
@@ -178,28 +181,44 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/dashboard/onboarding', request.url))
   }
 
+  // Billing lock: a business whose trial ended, or whose plan ended or went unpaid,
+  // keeps READ access to everything (their records are theirs: POPIA, SARS) but
+  // cannot change anything until they choose a plan. The rule is
+  // lib/billing/accessLogic.resolveAccess, read fresh from the subscription row,
+  // and only on writes, so page loads cost nothing extra.
+  // (Replaces a check on app_metadata.plan === 'trial', a value no tenant ever
+  // had, so expired trials were never locked. Audit 2026-12-29.)
   const isExempt = BILLING_EXEMPT.some((p) => pathname.startsWith(p))
-  if (!isExempt && (pathname.startsWith('/dashboard') || pathname.startsWith('/api/'))) {
-    const trialExpiredAt = user.app_metadata?.trial_expired_at as string | undefined
-    const plan           = user.app_metadata?.plan as string | undefined
-
-    if (trialExpiredAt && plan === 'trial') {
-      const expired = new Date(trialExpiredAt) < new Date()
-      if (expired) {
-        if (pathname.startsWith('/dashboard')) {
-          return NextResponse.redirect(
-            new URL('/dashboard/settings/billing?trial_expired=true', request.url)
-          )
-        }
-        return new NextResponse(
-          JSON.stringify({ error: 'Trial expired. Please subscribe to continue.' }),
-          { status: 402, headers: { 'Content-Type': 'application/json' } }
-        )
-      }
+  const isWrite = !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
+  if (!isExempt && isWrite && tenantId && pathname.startsWith('/api/')) {
+    if (await tenantIsLapsed(tenantId)) {
+      return new NextResponse(
+        JSON.stringify({
+          error: 'Your AdminOS plan has ended, so changes are paused. Your records are safe. Choose a plan in Settings, Billing to carry on.',
+          code: 'billing_lapsed',
+          upgradeUrl: '/dashboard/settings/billing',
+        }),
+        { status: 402, headers: { 'Content-Type': 'application/json' } }
+      )
     }
   }
 
   return addSecurityHeaders(response)
+}
+
+/** Fails open: a read error must never lock a paying business out. */
+async function tenantIsLapsed(tenantId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('subscriptions')
+      .select('status, trial_ends_at, current_period_end')
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
+    if (error) return false
+    return isLapsed(resolveAccess(data as SubRow | null, Date.now()))
+  } catch {
+    return false
+  }
 }
 
 function addSecurityHeaders(response: NextResponse): NextResponse {

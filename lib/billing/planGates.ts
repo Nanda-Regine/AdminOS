@@ -8,8 +8,8 @@
  */
 
 import { createClient }  from '@/lib/supabase/server'
-import { supabaseAdmin } from '@/lib/supabase/admin'
 import { getEffectiveAddons, tenantHasAddon, type AddonSlug } from '@/lib/billing/addons'
+import { getTenantAccess } from '@/lib/billing/access'
 
 export type AdminOSPlan = 'solo' | 'grow' | 'operate' | 'scale' | 'partner'
 
@@ -36,16 +36,13 @@ export class PlanGateError extends Error {
 // ─── Plan checks ─────────────────────────────────────────────────────────────
 
 /**
- * Get current tenant plan from DB (not from JWT — JWT can be stale after upgrade).
- * Falls back to 'solo' if no record.
+ * The plan the tenant may use right now, from the DB (not the JWT, which can be
+ * stale after an upgrade). A lapsed trial or an unpaid/ended plan falls back to
+ * 'solo' (lib/billing/accessLogic). Before Dec 29 2026 this returned tenants.plan
+ * as stored, so a cancelled Scale tenant kept Scale features forever.
  */
 export async function getTenantPlan(tenantId: string): Promise<AdminOSPlan> {
-  const { data } = await supabaseAdmin
-    .from('tenants')
-    .select('plan')
-    .eq('id', tenantId)
-    .single()
-  return (data?.plan as AdminOSPlan) ?? 'solo'
+  return (await getTenantAccess(tenantId)).plan
 }
 
 export async function requireAdminOSPlan(minPlan: AdminOSPlan): Promise<void> {

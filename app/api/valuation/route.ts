@@ -1,3 +1,4 @@
+import { requirePlanFeature } from '@/lib/billing/access'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { calculateValuation, saveValuationSnapshot } from '@/lib/intelligence/valuation'
@@ -11,6 +12,7 @@ export const GET = withRoute({
   action: 'money.read',
   query: z.object({ refresh: z.enum(['true', 'false']).optional() }),
 }, async ({ ctx, query }) => {
+  await requirePlanFeature(ctx.tenantId, 'valuation')
   const { tenantId, userId } = ctx
   const today = sastDate()
 
