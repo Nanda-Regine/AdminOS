@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { STAFF_PACK_SIZE, STAFF_PACK_ENV, staffLimit, planCodeEnv, type PlanSlug } from '@/lib/billing/accessLogic'
+import { STAFF_PACK_SIZE, STAFF_PACK_ENV, staffLimit, planCodeEnv, effectivePlan, resolveAccess, type PlanSlug } from '@/lib/billing/accessLogic'
 
 // A yearly or staff-pack button shows only once its Paystack plan exists (env code
 // set); before that the hub would refuse the checkout with a bare error.
@@ -99,8 +99,9 @@ export default async function BillingPage({
   const currentPlan = (tenant.plan ?? 'trial') as string
   const hasActiveSub = sub?.status === 'active'
 
-  // Add-ons the current plan bundles for free.
-  const currentPlanRow  = plans.find(p => p.slug === currentPlan)
+  // What is in force now (a trial is stored as 'solo' but runs on Operate): bundled
+  // add-ons and the staff cap come from this, the same rule the gates use.
+  const currentPlanRow  = plans.find(p => p.slug === effectivePlan(tenant.plan, resolveAccess(sub, Date.now())))
   const bundledAddons   = new Set<string>(currentPlanRow?.included_addons ?? [])
 
   // Staff used vs covered (plan cap + 5 per extra-staff pack).

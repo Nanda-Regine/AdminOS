@@ -18,7 +18,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { ADDON_SLUGS, resolveEntitledAddons, type AddonSlug } from '@/lib/billing/addonLogic'
-import { resolveAccess, isLapsed, type SubRow } from '@/lib/billing/accessLogic'
+import { resolveAccess, isLapsed, effectivePlan, type SubRow } from '@/lib/billing/accessLogic'
 
 export { ADDON_SLUGS, isAddonSlug, addonColumn, addonPlanEnv, type AddonSlug } from '@/lib/billing/addonLogic'
 
@@ -40,11 +40,14 @@ export async function getEffectiveAddons(tenantId: string): Promise<AddonSlug[]>
 
   // A lapsed business (trial over, plan ended or unpaid) loses the add-ons its plan
   // bundled; add-ons it paid for separately keep their own expiry below.
-  const lapsed = isLapsed(resolveAccess(subRes.data as SubRow | null, Date.now()))
+  const state = resolveAccess(subRes.data as SubRow | null, Date.now())
+  const lapsed = isLapsed(state)
 
   let includedByPlan: string[] = []
-  const plan = tenantRes.data?.plan as string | undefined
-  if (plan && !lapsed) {
+  // The plan in force, not the stored one: a trial is stored as 'solo' but runs on
+  // Operate, so it gets Operate's bundled add-ons too.
+  const plan = effectivePlan(tenantRes.data?.plan, state)
+  if (!lapsed) {
     const { data: pc } = await supabaseAdmin
       .from('plan_catalogue')
       .select('included_addons')
